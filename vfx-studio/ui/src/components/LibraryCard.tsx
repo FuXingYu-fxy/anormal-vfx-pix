@@ -64,7 +64,7 @@ const LibraryPreview = memo(function LibraryPreview({ kind, assetId, shape, colo
   // 由形态自身时长确定取帧位置，避免短促爆发被空工程的默认时长拉到尾帧。
   if (kind === "body" || kind === "custom_shape") file.playback.frames = 1;
   file.graph.nodes.push(node);
-  return <VfxNodeThumb fitContent node={node} thumbFile={file} registry={registry} />;
+  return <VfxNodeThumb node={node} thumbFile={file} registry={registry} />;
 });
 
 /** 统一节点库的拖拽和双击添加，管理按钮独立于添加操作。 */

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Box, Sparkles, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { computeClipUnionBounds } from "@sdk/core/sprite-export.js";
 import { renderTexturePreview } from "@sdk/core/preview.js";
 import { renderSingleFramePreview } from "@sdk/core/pipeline.js";
 import { compileShape, drawShapeFrame } from "@ui/utils/shape-preview";
@@ -12,8 +13,6 @@ interface VfxNodeThumbProps {
   /** File snapshot the preview is compiled from; its identity is stable while graph content is unchanged. */
   thumbFile: VfxFile;
   registry: any;
-  /** 节点库按内容边界放大，画布保留原始位置。 */
-  fitContent?: boolean;
   /** 仅画布中的形态节点按需播放。 */
   playing?: boolean;
 }
@@ -22,7 +21,7 @@ const NEUTRAL_SWATCHES = ["#1a1a1a", "#333333", "#555555", "#777777", "#999999",
 const MONO_RGB = [[0, 0, 0], [32, 32, 32], [80, 80, 80], [130, 130, 130], [180, 180, 180], [220, 220, 220], [255, 255, 255]];
 
 /** 绘制笔触、静态峰值帧或独立播放的形态预览。 */
-function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeThumbProps): React.ReactElement {
+function PixelThumb({ node, thumbFile, registry, playing }: VfxNodeThumbProps): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -33,10 +32,11 @@ function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeT
       if (node.type === "texture") {
         const asset = resolveNodeAsset(node, registry);
         if (!asset) return;
-        canvas.width = 84;
-        canvas.height = 42;
         const rgba = renderTexturePreview(asset, 84, 42, registry?.get("palette", "mono")?.rgb ?? MONO_RGB);
-        ctx.putImageData(new ImageData(rgba, 84, 42), 0, 0);
+        const bounds = computeClipUnionBounds([rgba], 84, 42, 0);
+        canvas.width = bounds.width;
+        canvas.height = bounds.height;
+        ctx.putImageData(new ImageData(rgba, 84, 42), -bounds.minX, -bounds.minY);
         return;
       }
       const compiled = compileShape({ node, thumbFile, registry });
@@ -44,14 +44,25 @@ function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeT
       const { frameCount, fps } = compiled.clip;
       const cache = playing ? new Map() : null;
 
-      /** 合并前后景，动画保留固定舞台坐标，静态素材可按内容裁剪。 */
+      const peak = renderSingleFramePreview(compiled, registry, peakFrame, cache);
+      let bounds = (peak.layerBoundsById as Record<string, LayerBounds>)[node.id];
+      if (!playing) return drawShapeFrame(ctx, peak, bounds);
+
+      /** 从峰值帧起只扩展取景范围，保留运动轨迹和消散时的尺寸变化。 */
       const paint = (index: number): void => {
         const frame = renderSingleFramePreview(compiled, registry, index, cache);
-        const bounds = fitContent ? (frame.layerBoundsById as Record<string, LayerBounds>)[node.id] : undefined;
+        const current = (frame.layerBoundsById as Record<string, LayerBounds>)[node.id];
+        if (current) {
+          bounds = bounds ? {
+            minX: Math.min(bounds.minX, current.minX),
+            minY: Math.min(bounds.minY, current.minY),
+            maxX: Math.max(bounds.maxX, current.maxX),
+            maxY: Math.max(bounds.maxY, current.maxY)
+          } : current;
+        }
         drawShapeFrame(ctx, frame, bounds);
       };
 
-      if (!playing) return paint(peakFrame);
       paint(0);
       let index = 0;
       const timer = window.setInterval(() => {
@@ -62,7 +73,7 @@ function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeT
     } catch (error) {
       console.error("[canvas] node preview failed", node.id, error);
     }
-  }, [node, thumbFile, registry, fitContent, playing]);
+  }, [node, thumbFile, registry, playing]);
 
   return <canvas ref={canvasRef} className="vfx-thumb-pixel" />;
 }

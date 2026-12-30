@@ -11,7 +11,7 @@ export function compileShape({ node, thumbFile, registry }: VfxNodeData): Return
   return compileVfxFile({ ...thumbFile, graph: { ...graph, nodes } }, registry);
 }
 
-/** 合并前后景，节点库按轮廓裁剪，画布和编辑窗保留舞台坐标。 */
+/** 合并前后景，缩略图按内容范围裁剪，编辑窗保留舞台坐标。 */
 export function drawShapeFrame(
   ctx: CanvasRenderingContext2D,
   frame: ReturnType<typeof renderSingleFramePreview>,
