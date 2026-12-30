@@ -327,7 +327,34 @@
   opacity: 1;
 }
 
-/* 拖线时只点亮可连接的一侧，保持端点尺寸和感应区不变。 */
+/* 拖线时复用隐藏的准心作为卡片内的命中区，不改变端点坐标和外侧感应区。 */
+:is(.is-wire-input, .is-wire-output) .vfx-node {
+  container-type: size;
+}
+
+.is-wire-input .vfx-handle.target::after,
+.is-wire-output .vfx-handle.source::after {
+  width: 100cqw;
+  height: 100cqh;
+  border-radius: 0;
+  pointer-events: auto;
+}
+
+/* 双端口以卡片中线分区，只让业务允许连接的一侧接收拖线。 */
+:is(.is-wire-input, .is-wire-output) .vfx-node:has(> .target):has(> .source) .vfx-handle::after {
+  width: 50cqw;
+}
+
+.is-wire-input .vfx-handle.target::after {
+  left: 50%;
+  right: auto;
+}
+
+.is-wire-output .vfx-handle.source::after {
+  left: auto;
+  right: 50%;
+}
+
 .vfx-canvas .is-wire-input .vfx-handle.target,
 .vfx-canvas .is-wire-output .vfx-handle.source {
   background: var(--accent-lime);
