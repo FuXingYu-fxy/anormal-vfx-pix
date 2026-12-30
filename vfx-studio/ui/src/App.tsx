@@ -80,11 +80,10 @@ export const App: React.FC = () => {
                   <NodeCanvas>
                     <PromptComposer />
                   </NodeCanvas>
+                  <StageViewport />
                 </div>
                 <MultiTrackTimeline />
               </main>
-
-              <StageViewport />
             </div>
           </div>
         )}

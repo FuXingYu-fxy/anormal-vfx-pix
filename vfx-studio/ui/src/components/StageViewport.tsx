@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, ChevronDown, Grid, Pause, Play, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, Grid, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { clamp } from "@sdk/core/math.js";
 import { normalizeStageSize } from "@sdk/core/vfx-file.js";
@@ -7,7 +7,8 @@ import { compileMc3dScene } from "@sdk/mc3d/compiler.js";
 import { getHostBridge } from "@ui/bridge/index";
 import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
-import { encodeWavBlob, playStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
+import { encodeWavBlob, playStereoBuffer } from "@ui/utils/audio-player";
+import { ProjectPlayButton } from "./ProjectPlayButton";
 import { TransformGizmo } from "./TransformGizmo";
 import { SpriteExportModal } from "./SpriteExportModal";
 
@@ -84,9 +85,7 @@ export const StageViewport: React.FC = () => {
   const currentFrame = useStudioStore(s => s.currentFrame);
   const previewOverride = useStudioStore(s => s.previewOverride);
   const clipRuntime = useStudioStore(s => s.clipRuntime);
-  const setPlaying = useStudioStore(s => s.setPlaying);
   const setMuted = useStudioStore(s => s.setMuted);
-  const setCurrentFrame = useStudioStore(s => s.setCurrentFrame);
   const updateStageSetting = useStudioStore(s => s.updateStageSetting);
   const updateStageSize = useStudioStore(s => s.updateStageSize);
   const showToast = useStudioStore(s => s.showToast);
@@ -655,16 +654,7 @@ export const StageViewport: React.FC = () => {
 
         {/* Clean Transport & Waveform */}
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button
-            className={`v2-btn sm ${playing ? "lime" : ""}`}
-            onClick={() => {
-              unlockAudioContext();
-              setPlaying(!playing);
-            }}
-          >
-            {playing ? <Pause size={12} /> : <Play size={12} />}
-            <span>{playing ? t("common.pause") : t("common.play")}</span>
-          </button>
+          <ProjectPlayButton />
 
           <canvas
             ref={waveCanvasRef}

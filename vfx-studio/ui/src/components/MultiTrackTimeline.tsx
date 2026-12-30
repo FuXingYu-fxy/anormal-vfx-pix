@@ -1,13 +1,17 @@
 import React, { useMemo } from "react";
-import { ChevronDown, ChevronUp, Eye, EyeOff, Film } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, EyeOff, Film, SkipBack, StepBack, StepForward } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { findNodeOrChild, useStudioStore } from "@ui/store/studio-store";
-import { compileVfxFile } from "@sdk/core/vfx-file.js";
+import { BEAM_DEFAULTS, beamTotalFrames } from "@sdk/core/beam.js";
+import { PROJECTILE_DEFAULTS } from "@sdk/core/projectile.js";
+import { LAYER_NODE_TYPES } from "@sdk/core/categories.js";
+import { ProjectPlayButton } from "./ProjectPlayButton";
+import { TimelineClip } from "./TimelineClip";
 import type { VfxNode } from "@ui/types/studio";
 
-const LAYER_TYPES = new Set(["body", "ribbon", "curve", "custom_shape", "projectile", "beam", "emitter"]);
-
-interface TrackEntry {
+/** 工程图层及复合节点子图层对应的时间轨道。 */
+type TrackEntry = {
+  beam: boolean;
   id: string;
   parentCompositeId: string | null;
   name: string;
@@ -16,9 +20,10 @@ interface TrackEntry {
   solo: boolean;
   start: number;
   end: number;
-}
+};
 
-export const MultiTrackTimeline: React.FC = () => {
+/** 多轨道编排和工程播放控制，内部帧号从零开始，界面统一从一开始。 */
+export function MultiTrackTimeline(): React.ReactElement {
   const { t } = useTranslation();
   const timelineOpen = useStudioStore(s => s.timelineOpen);
   const toggleTimeline = useStudioStore(s => s.toggleTimeline);
@@ -37,13 +42,15 @@ export const MultiTrackTimeline: React.FC = () => {
   const activeTab = tabs.find(t => t.path === activePath) || null;
   const totalFrames = clipRuntime.render?.frameCount || activeTab?.file.playback?.frames || 20;
 
+  const fps = clipRuntime.render?.fps || activeTab?.file.playback?.fps || 24;
+  const head = `${((currentFrame + 0.5) / totalFrames) * 100}%`;
+
   const tracks = useMemo<TrackEntry[]>(() => {
     if (!activeTab) return [];
-    const compiled = compileVfxFile(activeTab.file, registry);
-    const fps = compiled.clip.fps || 24;
     const out: TrackEntry[] = [];
 
-    const pushTrack = (n: VfxNode, parentComp: VfxNode | null) => {
+    /** 解析各类节点的默认起止帧，包含被隐藏的图层。 */
+    const pushTrack = (n: VfxNode, parentComp: VfxNode | null): void => {
       let start = n.data?.frameStart ?? 0;
       let end = n.data?.frameEnd ?? totalFrames - 1;
       if (n.type === "body" && n.data?.frameEnd === undefined) {
@@ -51,13 +58,20 @@ export const MultiTrackTimeline: React.FC = () => {
         const span = Math.max(8, Math.round(((def?.durationSec || 0.8) * fps) / (n.data?.timeScale ?? 1)));
         end = Math.min(totalFrames - 1, start + span - 1);
       } else if (n.type === "beam") {
-        start = n.data?.frameStart ?? 1;
-        end = Math.min(totalFrames - 1, start + (n.data?.chargeFrames ?? 4) + (n.data?.holdFrames ?? 8) + (n.data?.fadeFrames ?? 5) - 1);
+        start = n.data.frameStart ?? BEAM_DEFAULTS.frameStart;
+        end = start + beamTotalFrames(n.data) - 1;
+      } else if (n.type === "projectile") {
+        start = n.data.frameStart ?? PROJECTILE_DEFAULTS.frameStart;
+        end = n.data.frameEnd ?? PROJECTILE_DEFAULTS.frameEnd;
+      } else if (n.type === "ribbon" || n.type === "curve") {
+        start = n.data.frameStart ?? 5;
+        end = n.data.frameEnd ?? 15;
       }
       const defName = n.data?.assetId ? registry?.get(n.type, n.data.assetId)?.name : null;
       const baseName = n.data?.name || defName || n.type;
       out.push({
         id: n.id,
+        beam: n.type === "beam",
         parentCompositeId: parentComp?.id || null,
         name: parentComp ? `${parentComp.data?.name || t("timeline.composite")} / ${baseName}` : baseName,
         role: n.data?.role || "",
@@ -71,16 +85,17 @@ export const MultiTrackTimeline: React.FC = () => {
     for (const n of activeTab.file.graph.nodes) {
       if (n.type === "composite" && Array.isArray(n.data?.children)) {
         for (const ch of n.data.children as VfxNode[]) {
-          if (LAYER_TYPES.has(ch.type)) pushTrack(ch, n);
+          if (LAYER_NODE_TYPES.has(ch.type)) pushTrack(ch, n);
         }
-      } else if (LAYER_TYPES.has(n.type)) {
+      } else if (LAYER_NODE_TYPES.has(n.type)) {
         pushTrack(n, null);
       }
     }
     return out;
-  }, [activeTab, registry, totalFrames, t]);
+  }, [activeTab, registry, totalFrames, fps, t]);
 
-  const selectTrack = (tr: TrackEntry) => {
+  /** 复合节点同时定位到子图层。 */
+  const selectTrack = (tr: TrackEntry): void => {
     if (tr.parentCompositeId) {
       setSelection([tr.parentCompositeId]);
       setActiveCompositeChildId(tr.id);
@@ -89,70 +104,69 @@ export const MultiTrackTimeline: React.FC = () => {
     }
   };
 
-  const startBarDrag = (tr: TrackEntry, mode: "move" | "left" | "right", origStart: number, origEnd: number) =>
-    (e: React.PointerEvent) => {
-      e.stopPropagation();
-      e.preventDefault();
-      selectTrack(tr);
-      const laneEl = (e.currentTarget as HTMLElement).closest(".v2-tl-lane") as HTMLElement | null;
-      if (!laneEl) return;
-      const laneWidth = Math.max(100, laneEl.clientWidth);
-      const startX = e.clientX;
-      const pxPerFrame = laneWidth / totalFrames;
+  /** 手动定位时暂停播放并展示合成画面。 */
+  function seek(frame: number): void {
+    const studio = useStudioStore.getState();
+    studio.setPlaying(false);
+    if (!studio.stagePreviewOpen) studio.toggleStagePreview();
+    setCurrentFrame(frame);
+  }
 
-      const onMove = (ev: PointerEvent) => {
-        const df = Math.round((ev.clientX - startX) / pxPerFrame);
-        mutateActiveFile(
-          f => {
-            const found = findNodeOrChild(f.graph.nodes, tr.id);
-            if (!found) return;
-            const n = found.node;
-            n.data = { ...(n.data || {}) };
-            if (mode === "move") {
-              const span = origEnd - origStart;
-              const ns = Math.max(0, Math.min(totalFrames - 2, origStart + df));
-              n.data.frameStart = ns;
-              if (n.type !== "beam") n.data.frameEnd = ns + span;
-            } else if (mode === "left") {
-              n.data.frameStart = Math.max(0, Math.min(origEnd - 1, origStart + df));
-            } else {
-              n.data.frameEnd = Math.max(origStart + 1, Math.min(95, origEnd + df));
-            }
-          },
-          { pushUndo: false, rebake: "preview" }
-        );
-      };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        mutateActiveFile(() => {}, { pushUndo: true, rebake: "full" });
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-    };
+  /** 指针在刻度尺和轨道上使用相同的帧坐标。 */
+  function seekAt(event: React.PointerEvent<HTMLDivElement>): void {
+    const rect = event.currentTarget.getBoundingClientRect();
+    seek(Math.floor((event.clientX - rect.left) / rect.width * totalFrames));
+  }
+
+  /** 捕获指针后，即使拖出刻度尺也可以继续定位。 */
+  function startSeek(event: React.PointerEvent<HTMLDivElement>): void {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    seekAt(event);
+  }
+
+  /** 仅在按住指针时跟随移动。 */
+  function dragSeek(event: React.PointerEvent<HTMLDivElement>): void {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) seekAt(event);
+  }
 
   return (
-    <section className={`v2-timeline ${timelineOpen ? "" : "collapsed"}`}>
+    <section className="v2-timeline">
       <div className="v2-tl-bar">
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Film size={12} color="var(--accent-lime)" />
-          <span style={{ fontWeight: 600, fontSize: 11.5 }}>{t("timeline.title")} {t("timeline.trackCount", { count: tracks.length })}</span>
-          <span className="mono" style={{ fontSize: 10.5, color: "var(--text-3)" }}>
-            {t("timeline.frameRange", { end: String(totalFrames).padStart(2, "0") })}
-          </span>
+        <button className="v2-tl-title" onClick={toggleTimeline} aria-expanded={timelineOpen} title={t("timeline.toggleHint")}>
+          <Film size={14} />
+          {t("timeline.title")}
+          <span>{t("timeline.trackCount", { count: tracks.length })}</span>
+        </button>
+        <div className="v2-tl-transport">
+          <button className="v2-btn icon sm" title={t("timeline.first")} onClick={() => seek(0)}><SkipBack size={13} /></button>
+          <button className="v2-btn icon sm" title={t("timeline.previous")} onClick={() => seek(currentFrame - 1)}><StepBack size={14} /></button>
+          <ProjectPlayButton />
+          <button className="v2-btn icon sm" title={t("timeline.next")} onClick={() => seek(currentFrame + 1)}><StepForward size={14} /></button>
+          <span className="mono">{t("timeline.frameRange", { current: currentFrame + 1, end: totalFrames, fps })}</span>
         </div>
-        <button className="v2-btn icon sm" onClick={toggleTimeline} title={t("timeline.toggleHint")}>
-          {timelineOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+        <button className="v2-btn icon sm" onClick={toggleTimeline} title={t("timeline.toggleHint")} aria-expanded={timelineOpen}>
+          {timelineOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
         </button>
       </div>
 
       {timelineOpen && (
-        <div className="v2-tl-tracks">
+        <div className="v2-tl-tracks" style={{ "--frames": totalFrames } as React.CSSProperties}>
+          <div className="v2-tl-row v2-tl-scale">
+            <div className="v2-tl-label">{t("timeline.seek")}</div>
+            <div
+              className="v2-tl-ruler mono"
+              title={t("timeline.seek")}
+              onPointerDown={startSeek}
+              onPointerMove={dragSeek}
+            >
+              {Array.from({ length: totalFrames }, (_, i) => (
+                <span key={i} className={currentFrame === i ? "current" : ""}>{i + 1}</span>
+              ))}
+              <div className="v2-playhead" style={{ left: head }} />
+            </div>
+          </div>
           {tracks.map(tr => {
             const selected = activeCompositeChildId ? activeCompositeChildId === tr.id : selectedNodeIds.includes(tr.id);
-            const leftPct = (tr.start / totalFrames) * 100;
-            const widthPct = Math.max(4, ((tr.end - tr.start + 1) / totalFrames) * 100);
-            const headPct = ((currentFrame + 0.5) / totalFrames) * 100;
             return (
               <div key={tr.id} className={`v2-tl-row ${selected ? "selected" : ""}`}>
                 <div className="v2-tl-label" onClick={() => selectTrack(tr)}>
@@ -193,25 +207,14 @@ export const MultiTrackTimeline: React.FC = () => {
 
                 <div
                   className="v2-tl-lane"
-                  onClick={e => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    const f = Math.floor(((e.clientX - r.left) / r.width) * totalFrames);
-                    setCurrentFrame(f);
+                  onPointerDown={event => {
                     selectTrack(tr);
+                    startSeek(event);
                   }}
+                  onPointerMove={dragSeek}
                 >
-                  <div
-                    className="v2-tl-clip"
-                    style={{ left: `${leftPct}%`, width: `${widthPct}%`, opacity: tr.bypass ? 0.4 : 1 }}
-                    onPointerDown={startBarDrag(tr, "move", tr.start, tr.end)}
-                  >
-                    <span className="v2-tl-handle left" onPointerDown={startBarDrag(tr, "left", tr.start, tr.end)} />
-                    <span className="mono" style={{ pointerEvents: "none", fontSize: 9.5 }}>
-                      {tr.start}–{tr.end}f {tr.role ? `· ${tr.role}` : ""}
-                    </span>
-                    <span className="v2-tl-handle right" onPointerDown={startBarDrag(tr, "right", tr.start, tr.end)} />
-                  </div>
-                  <div className="v2-playhead" style={{ left: `${headPct}%` }} />
+                  <TimelineClip track={tr} total={totalFrames} onSelect={() => selectTrack(tr)} onSeek={seek} />
+                  <div className="v2-playhead" style={{ left: head }} />
                 </div>
               </div>
             );
@@ -225,4 +228,4 @@ export const MultiTrackTimeline: React.FC = () => {
       )}
     </section>
   );
-};
+}
