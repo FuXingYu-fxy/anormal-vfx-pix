@@ -574,7 +574,20 @@ button {
   gap: 5px;
 }
 
+.v2-lib-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.v2-lib-grid > button {
+  grid-column: 1 / -1;
+}
+
 .v2-lib-card {
+  position: relative;
+  min-width: 0;
+  font-size: 11.5px;
   padding: 7px 9px;
   border-radius: var(--r-md);
   border: 1px solid var(--border-subtle);
@@ -583,6 +596,62 @@ button {
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.v2-lib-grid .v2-lib-card {
+  text-align: center;
+  padding: 4px 4px 7px;
+}
+
+.v2-lib-preview {
+  display: grid;
+  place-items: center;
+  height: 80px;
+  background: var(--bg-canvas);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.v2-lib-preview .vfx-thumb-pixel {
+  width: 100%;
+  height: 80px;
+}
+
+.v2-lib-preview .vfx-thumb-swatches {
+  width: 90%;
+  height: 48px;
+}
+
+.v2-lib-card strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v2-lib-card small {
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.v2-lib-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  background: var(--bg-surface-2);
+  border-radius: 5px;
+}
+
+@media (hover: hover) {
+  .v2-lib-card:not(:hover):not(:focus-within) .v2-lib-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.v2-cat-items:not(.v2-lib-grid) .v2-lib-card strong {
+  padding-right: 42px;
 }
 
 .v2-lib-card:hover {

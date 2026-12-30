@@ -646,7 +646,6 @@
     "groupShapes": "Shape Objects",
     "groupShapesCount": "{{count}} items · drag in or double-click to add",
     "customShapeBtn": "+ Custom Shape (Multi-Curve Sketchpad)",
-    "addToCanvas": "Add to canvas",
     "deleteCustomShape": "Delete custom shape",
     "confirmDeleteShape": "Delete custom shape \"{{name}}\"?",
     "customCurvesInfo": "Custom curves · {{count}} paths",

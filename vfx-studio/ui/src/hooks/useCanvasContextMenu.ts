@@ -25,6 +25,7 @@ export interface CanvasContextMenuController {
   openPaneMenu: (clientX: number, clientY: number, options?: PaneMenuOptions) => void;
   onPaneContextMenu: (event: ReactMouseEvent | MouseEvent) => void;
   onPaneDoubleClick: (event: ReactMouseEvent | MouseEvent) => void;
+  onSelectionContextMenu: (event: ReactMouseEvent) => void;
   onNodeContextMenu: (event: ReactMouseEvent, node: VfxFlowNode) => void;
   /** Opens the menu that creates a node already wired to the node a drag started from. */
   openWireMenu: (state: FinalConnectionState, clientX: number, clientY: number) => void;
@@ -65,6 +66,12 @@ export function useCanvasContextMenu(): CanvasContextMenuController {
     },
     [openPaneMenu]
   );
+
+  /** 框选区域覆盖节点时，右键操作整个选区。 */
+  const onSelectionContextMenu = useCallback((event: ReactMouseEvent): void => {
+    event.preventDefault();
+    setMenu({ kind: "selection", x: event.clientX, y: event.clientY });
+  }, []);
 
   const onNodeContextMenu = useCallback(
     (event: ReactMouseEvent, node: VfxFlowNode) => {
@@ -113,5 +120,5 @@ export function useCanvasContextMenu(): CanvasContextMenuController {
     };
   }, [menu, close]);
 
-  return { menu, close, openPaneMenu, onPaneContextMenu, onPaneDoubleClick, onNodeContextMenu, openWireMenu };
+  return { menu, close, openPaneMenu, onPaneContextMenu, onPaneDoubleClick, onSelectionContextMenu, onNodeContextMenu, openWireMenu };
 }

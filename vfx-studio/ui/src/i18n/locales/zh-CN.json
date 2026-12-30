@@ -646,7 +646,6 @@
     "groupShapes": "形态对象",
     "groupShapesCount": "{{count}} 项 · 拖入或双击添加",
     "customShapeBtn": "+ 自定义形态（多曲线画板）",
-    "addToCanvas": "添加到画布",
     "deleteCustomShape": "删除自定义形态",
     "confirmDeleteShape": "删除自定义形态「{{name}}」？",
     "customCurvesInfo": "自定义曲线 · {{count}} 条路径",

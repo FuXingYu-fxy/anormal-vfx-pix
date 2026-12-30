@@ -29,7 +29,6 @@ const NodeCanvasEditor: React.FC<{ children?: React.ReactNode }> = ({ children }
   const toggleComposer = useStudioStore(s => s.toggleComposer);
   const autoLayoutNodes = useStudioStore(s => s.autoLayoutNodes);
   const mergeSelectedIntoComposite = useStudioStore(s => s.mergeSelectedIntoComposite);
-  const removeSelectedNodes = useStudioStore(s => s.removeSelectedNodes);
 
   const editor = useCanvasEditor(hostRef);
   const { menu, close: closeMenu } = editor.contextMenu;
@@ -72,7 +71,6 @@ const NodeCanvasEditor: React.FC<{ children?: React.ReactNode }> = ({ children }
         count={editor.selectedCount}
         canMerge={editor.canMergeSelection}
         onMerge={() => mergeSelectedIntoComposite()}
-        onDelete={removeSelectedNodes}
       />
       {editor.graph.nodes.length === 0 && <CanvasEmptyHint />}
 

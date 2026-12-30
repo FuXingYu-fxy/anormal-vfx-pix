@@ -114,6 +114,14 @@ export const InspectorPanel: React.FC = () => {
   const isLayer = LAYER_TYPES.has(node.type);
   const tf = isLayer ? normalizeTransform(node.data?.transform, node.data) : null;
   const assetDef = node.data?.assetId ? registry?.get(node.type, node.data.assetId) : null;
+  const shapeDescriptions: Record<string, string> = {
+    ribbon: t("dock.shapeRibbonDesc"),
+    projectile: t("dock.shapeProjectileDesc"),
+    beam: t("dock.shapeBeamDesc"),
+    emitter: t("dock.shapeEmitterDesc"),
+    custom_shape: t("dock.customCurvesInfo", { count: node.data.curves?.length })
+  };
+  const description = assetDef?.description || shapeDescriptions[node.type];
 
   const setNodeData = (patch: Record<string, any>, rebake: "full" | "preview" | "none" = "full") => {
     mutateActiveFile(
@@ -272,6 +280,10 @@ export const InspectorPanel: React.FC = () => {
             </button>
           )}
         </div>
+
+        {description && (
+          <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.5 }}>{description}</div>
+        )}
 
         {/* Composite Node Controls + Spatiotemporal Contract Summary + Z-Order Children */}
         {node.type === "composite" && (
@@ -627,12 +639,6 @@ export const InspectorPanel: React.FC = () => {
                 ))}
               </select>
             </div>
-
-            {assetDef?.description && (
-              <div style={{ fontSize: 10.5, color: "var(--text-3)", lineHeight: 1.45 }}>
-                {assetDef.description}
-              </div>
-            )}
 
             {assetDef?.params && (
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>

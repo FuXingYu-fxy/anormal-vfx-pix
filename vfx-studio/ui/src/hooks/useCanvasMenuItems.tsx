@@ -131,9 +131,19 @@ export function useCanvasMenuItems(menu: ContextMenuState | null, options: UseCa
       };
     }
 
+    const selectedNodes = nodes.filter(n => selectedNodeIds.includes(n.id));
+    const deleteItem: ContextMenuItem = {
+      key: "delete",
+      label: t("common.delete"),
+      hint: selectedNodes.length > 1 ? t("canvas.deleteCount", { count: selectedNodes.length }) : undefined,
+      shortcut: shortcutLabel("delete"),
+      danger: true,
+      onClick: () => state.removeSelectedNodes()
+    };
+    if (menu.kind === "selection") return { items: [deleteItem] };
+
     const target = nodes.find(n => n.id === menu.nodeId);
     if (!target) return { items: [] };
-    const selectedNodes = nodes.filter(n => selectedNodeIds.includes(n.id));
     const selectedIds = selectedNodes.map(n => n.id);
     const mergeableCount = selectedNodes.filter(n => LAYER_NODE_TYPES.has(n.type)).length;
     const selectionHint = selectedNodes.length > 1 ? t("canvas.selectionCount", { count: selectedNodes.length }) : undefined;
@@ -213,14 +223,7 @@ export function useCanvasMenuItems(menu: ContextMenuState | null, options: UseCa
             ]
           : []),
         { key: "separator-delete", label: "", separator: true },
-        {
-          key: "delete",
-          label: t("common.delete"),
-          hint: selectedNodes.length > 1 ? t("canvas.deleteCount", { count: selectedNodes.length }) : undefined,
-          shortcut: shortcutLabel("delete"),
-          danger: true,
-          onClick: () => state.removeSelectedNodes()
-        }
+        deleteItem
       ]
     };
   }, [menu, createNode, copy, paste, hasClipboard, customShapes, workspaceMode, registry, selectedNodeIds, undoDepth, redoDepth, t]);

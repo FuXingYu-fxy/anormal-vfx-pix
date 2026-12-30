@@ -20,6 +20,7 @@ import {
   Zap
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { LibraryCard } from "./LibraryCard";
 import { getHostBridge } from "@ui/bridge/index";
 import { useStudioStore } from "@ui/store/studio-store";
 import { clampDockMenuPosition } from "@ui/utils/left-dock-interactions.mjs";
@@ -59,7 +60,6 @@ export const LeftResourceDock: React.FC = () => {
   const moveEntry = useStudioStore(s => s.moveEntry);
   const refreshTree = useStudioStore(s => s.refreshTree);
 
-  const spawnNode = useStudioStore(s => s.spawnNode);
   const hideCatalogNode = useStudioStore(s => s.hideCatalogNode);
   const restoreCatalogNodes = useStudioStore(s => s.restoreCatalogNodes);
   const deleteGeneratedAsset = useStudioStore(s => s.deleteGeneratedAsset);
@@ -191,16 +191,6 @@ export const LeftResourceDock: React.FC = () => {
     () => (customShapes || []).filter((sh: any) => matchesFilter(`${sh.name} ${sh.id}`)),
     [customShapes, qNode]
   );
-
-  const startAssetDrag = (e: React.DragEvent, kind: string, assetId: string | null) => {
-    e.dataTransfer.setData("application/vfx-asset", JSON.stringify({ kind, assetId }));
-    e.dataTransfer.effectAllowed = "copy";
-  };
-
-  const quickSpawn = (kind: string, assetId: string | null) => {
-    const id = spawnNode(kind, assetId);
-    if (id) showToast(t("dock.toastAddedToCanvas"));
-  };
 
   const handleFileContextMenu = (e: React.MouseEvent, target: FsEntry | null) => {
     e.preventDefault();
@@ -455,7 +445,7 @@ export const LeftResourceDock: React.FC = () => {
               </button>
 
               {openGroups.shapes && (
-                <div className="v2-cat-items">
+                <div className="v2-cat-items v2-lib-grid">
                   <button
                     className="v2-btn sm lime"
                     style={{ width: "100%" }}
@@ -466,126 +456,62 @@ export const LeftResourceDock: React.FC = () => {
                   </button>
 
                   {parametricShapes.filter(p => matchesFilter(`${p.name} ${p.desc}`)).map(item => (
-                    <div
-                      key={item.kind}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, item.kind, item.assetId)}
-                      onDoubleClick={() => quickSpawn(item.kind, item.assetId)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5 }}>{item.name}</span>
-                        <button
-                          className="v2-btn icon sm"
-                          style={{ width: 20, height: 20 }}
-                          title={t("dock.addToCanvas")}
-                          onClick={() => quickSpawn(item.kind, item.assetId)}
-                        >
-                          <Plus size={11} />
-                        </button>
-                      </div>
-                      <span style={{ fontSize: 10.5, color: "var(--text-3)" }}>{item.desc}</span>
-                    </div>
+                    <LibraryCard key={item.kind} kind={item.kind} name={item.name}
+                      description={item.desc} />
                   ))}
 
                   {filteredShapes.map((sh: any) => (
-                    <div
-                      key={sh.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "custom_shape", sh.id)}
-                      onDoubleClick={() => quickSpawn("custom_shape", sh.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {sh.name}
-                        </span>
-                        <div style={{ display: "flex", gap: 3 }}>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.addToCanvas")}
-                            onClick={() => quickSpawn("custom_shape", sh.id)}
-                          >
-                            <Plus size={11} />
-                          </button>
-                          <button
-                            className="v2-btn icon sm danger"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.deleteCustomShape")}
-                            onClick={() => {
-                              if (window.confirm(t("dock.confirmDeleteShape", { name: sh.name }))) deleteCustomShape(sh.id);
-                            }}
-                          >
-                            <Trash2 size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      <span style={{ fontSize: 10, color: "var(--accent-lime)" }}>
-                        {t("dock.customCurvesInfo", { count: (sh.curves || []).length })}
-                      </span>
-                    </div>
+                    <LibraryCard key={sh.id} kind="custom_shape" assetId={sh.id} name={sh.name}
+                      shape={sh} description={t("dock.customCurvesInfo", { count: sh.curves.length })}>
+                      <button
+                        className="v2-btn icon sm danger"
+                        style={{ width: 20, height: 20 }}
+                        title={t("dock.deleteCustomShape")}
+                        onClick={() => {
+                          if (window.confirm(t("dock.confirmDeleteShape", { name: sh.name }))) deleteCustomShape(sh.id);
+                        }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </LibraryCard>
                   ))}
 
                   {bodies.map((b: any) => (
-                    <div
-                      key={b.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "body", b.id)}
-                      onDoubleClick={() => quickSpawn("body", b.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {b.name}
-                        </span>
-                        <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
-                          {b.aiGenerated && (
-                            <button
-                              className="v2-btn icon sm"
-                              style={{ width: 20, height: 20 }}
-                              title={t("canvas.saveAsCard")}
-                              onClick={async e => {
-                                e.stopPropagation();
-                                const code = await getHostBridge().fetchGeneratedSource?.("body", b.id).catch(() => "");
-                                window.dispatchEvent(
-                                  new CustomEvent("vfx-open-card-modal", {
-                                    detail: { mode: "save", presetName: b.name, sourceCode: code, assetId: b.id, scope: "part" }
-                                  })
-                                );
-                              }}
-                            >
-                              <Sparkles size={10} color="var(--accent-lime)" />
-                            </button>
-                          )}
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.addToCanvas")}
-                            onClick={() => quickSpawn("body", b.id)}
-                          >
-                            <Plus size={11} />
-                          </button>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={b.aiGenerated ? t("dock.deleteAiAsset") : t("dock.hideFromLibrary")}
-                            onClick={() => {
-                              if (b.aiGenerated) {
-                                if (window.confirm(t("dock.confirmDeleteBody", { name: b.name }))) deleteGeneratedAsset("body", b.id);
-                              } else {
-                                hideCatalogNode(`body:${b.id}`);
-                              }
-                            }}
-                          >
-                            <Trash2 size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      <span style={{ fontSize: 10.5, color: b.aiGenerated ? "var(--accent-lime)" : "var(--text-3)" }}>
-                        {b.aiGenerated ? t("dock.aiBodyBadge") : b.description || b.id}
-                      </span>
-                    </div>
+                    <LibraryCard key={b.id} kind="body" assetId={b.id} name={b.name}
+                      description={b.description}>
+                      {b.aiGenerated && (
+                        <button
+                          className="v2-btn icon sm"
+                          style={{ width: 20, height: 20 }}
+                          title={t("canvas.saveAsCard")}
+                          onClick={async e => {
+                            e.stopPropagation();
+                            const code = await getHostBridge().fetchGeneratedSource?.("body", b.id).catch(() => "");
+                            window.dispatchEvent(
+                              new CustomEvent("vfx-open-card-modal", {
+                                detail: { mode: "save", presetName: b.name, sourceCode: code, assetId: b.id, scope: "part" }
+                              })
+                            );
+                          }}
+                        >
+                          <Sparkles size={10} color="var(--accent-lime)" />
+                        </button>
+                      )}
+                      <button
+                        className="v2-btn icon sm"
+                        style={{ width: 20, height: 20 }}
+                        title={b.aiGenerated ? t("dock.deleteAiAsset") : t("dock.hideFromLibrary")}
+                        onClick={() => {
+                          if (b.aiGenerated) {
+                            if (window.confirm(t("dock.confirmDeleteBody", { name: b.name }))) deleteGeneratedAsset("body", b.id);
+                          } else {
+                            hideCatalogNode(`body:${b.id}`);
+                          }
+                        }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </LibraryCard>
                   ))}
                 </div>
               )}
@@ -617,62 +543,39 @@ export const LeftResourceDock: React.FC = () => {
                     <span>{t("dock.newTraitBtn")}</span>
                   </button>
                   {traits.map((tr: any) => (
-                    <div
-                      key={tr.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "trait", tr.id)}
-                      onDoubleClick={() => quickSpawn("trait", tr.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {tr.name}
-                        </span>
-                        <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
-                          {tr.aiGenerated && (
-                            <button
-                              className="v2-btn icon sm"
-                              style={{ width: 20, height: 20 }}
-                              title={t("dock.aiEditTraitTitle")}
-                              onClick={() =>
-                                window.dispatchEvent(
-                                  new CustomEvent("vfx-open-composer", {
-                                    detail: { createMode: "trait", editAsset: { kind: "trait", id: tr.id }, label: tr.name }
-                                  })
-                                )
-                              }
-                            >
-                              <Pencil size={10} />
-                            </button>
-                          )}
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.addToCanvas")}
-                            onClick={() => quickSpawn("trait", tr.id)}
-                          >
-                            <Plus size={11} />
-                          </button>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={tr.aiGenerated ? t("dock.deleteAiTrait") : t("dock.hideGeneric")}
-                            onClick={() => {
-                              if (tr.aiGenerated) {
-                                if (window.confirm(t("dock.confirmDeleteTrait", { name: tr.name }))) deleteGeneratedAsset("trait", tr.id);
-                              } else {
-                                hideCatalogNode(`trait:${tr.id}`);
-                              }
-                            }}
-                          >
-                            <Trash2 size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      <span style={{ fontSize: 10.5, color: tr.aiGenerated ? "var(--port-trait)" : "var(--text-3)" }}>
-                        {tr.aiGenerated ? t("dock.aiTraitBadge") : tr.description || t("thumb.stage", { stage: tr.stage || "post" })}
-                      </span>
-                    </div>
+                    <LibraryCard key={tr.id} kind="trait" assetId={tr.id} name={tr.name}
+                      description={tr.description || t("thumb.stage", { stage: tr.stage || "post" })}>
+                      {tr.aiGenerated && (
+                        <button
+                          className="v2-btn icon sm"
+                          style={{ width: 20, height: 20 }}
+                          title={t("dock.aiEditTraitTitle")}
+                          onClick={() =>
+                            window.dispatchEvent(
+                              new CustomEvent("vfx-open-composer", {
+                                detail: { createMode: "trait", editAsset: { kind: "trait", id: tr.id }, label: tr.name }
+                              })
+                            )
+                          }
+                        >
+                          <Pencil size={10} />
+                        </button>
+                      )}
+                      <button
+                        className="v2-btn icon sm"
+                        style={{ width: 20, height: 20 }}
+                        title={tr.aiGenerated ? t("dock.deleteAiTrait") : t("dock.hideGeneric")}
+                        onClick={() => {
+                          if (tr.aiGenerated) {
+                            if (window.confirm(t("dock.confirmDeleteTrait", { name: tr.name }))) deleteGeneratedAsset("trait", tr.id);
+                          } else {
+                            hideCatalogNode(`trait:${tr.id}`);
+                          }
+                        }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </LibraryCard>
                   ))}
                 </div>
               )}
@@ -692,7 +595,7 @@ export const LeftResourceDock: React.FC = () => {
               </button>
 
               {openGroups.elements && (
-                <div className="v2-cat-items">
+                <div className="v2-cat-items v2-lib-grid">
                   <button
                     className="v2-btn sm"
                     style={{ width: "100%" }}
@@ -704,60 +607,39 @@ export const LeftResourceDock: React.FC = () => {
                     <span>{t("dock.newElementBtn")}</span>
                   </button>
                   {elements.map((el: any) => (
-                    <div
-                      key={el.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "element", el.id)}
-                      onDoubleClick={() => quickSpawn("element", el.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5 }}>{el.name}</span>
-                        <div style={{ display: "flex", gap: 3 }}>
-                          {el.aiGenerated && (
-                            <button
-                              className="v2-btn icon sm"
-                              style={{ width: 20, height: 20 }}
-                              title={t("dock.aiEditElementTitle")}
-                              onClick={() =>
-                                window.dispatchEvent(
-                                  new CustomEvent("vfx-open-composer", {
-                                    detail: { createMode: "element", editAsset: { kind: "element", id: el.id }, label: el.name }
-                                  })
-                                )
-                              }
-                            >
-                              <Pencil size={10} />
-                            </button>
-                          )}
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.addToCanvas")}
-                            onClick={() => quickSpawn("element", el.id)}
-                          >
-                            <Plus size={11} />
-                          </button>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={el.aiGenerated ? t("dock.deleteAiElement") : t("dock.hideGeneric")}
-                            onClick={() => {
-                              if (el.aiGenerated) {
-                                if (window.confirm(t("dock.confirmDeleteElement", { name: el.name }))) deleteGeneratedAsset("element", el.id);
-                              } else {
-                                hideCatalogNode(`element:${el.id}`);
-                              }
-                            }}
-                          >
-                            <Trash2 size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      <div style={{ fontSize: 10, color: "var(--text-3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {el.description || t("dock.elementFallback", { kit: el.audioKit || el.id })}
-                      </div>
-                    </div>
+                    <LibraryCard key={el.id} kind="element" assetId={el.id} name={el.name}
+                      description={el.description}>
+                      {el.aiGenerated && (
+                        <button
+                          className="v2-btn icon sm"
+                          style={{ width: 20, height: 20 }}
+                          title={t("dock.aiEditElementTitle")}
+                          onClick={() =>
+                            window.dispatchEvent(
+                              new CustomEvent("vfx-open-composer", {
+                                detail: { createMode: "element", editAsset: { kind: "element", id: el.id }, label: el.name }
+                              })
+                            )
+                          }
+                        >
+                          <Pencil size={10} />
+                        </button>
+                      )}
+                      <button
+                        className="v2-btn icon sm"
+                        style={{ width: 20, height: 20 }}
+                        title={el.aiGenerated ? t("dock.deleteAiElement") : t("dock.hideGeneric")}
+                        onClick={() => {
+                          if (el.aiGenerated) {
+                            if (window.confirm(t("dock.confirmDeleteElement", { name: el.name }))) deleteGeneratedAsset("element", el.id);
+                          } else {
+                            hideCatalogNode(`element:${el.id}`);
+                          }
+                        }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </LibraryCard>
                   ))}
                 </div>
               )}
@@ -777,7 +659,7 @@ export const LeftResourceDock: React.FC = () => {
               </button>
 
               {openGroups.palettes && (
-                <div className="v2-cat-items">
+                <div className="v2-cat-items v2-lib-grid">
                   <button
                     className="v2-btn sm"
                     style={{ width: "100%" }}
@@ -787,48 +669,23 @@ export const LeftResourceDock: React.FC = () => {
                     <span>{t("dock.newPaletteBtn")}</span>
                   </button>
                   {palettes.map((p: any) => (
-                    <div
-                      key={p.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "palette", p.id)}
-                      onDoubleClick={() => quickSpawn("palette", p.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5 }}>{p.name}</span>
-                        <div style={{ display: "flex", gap: 3 }}>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={t("dock.addToCanvas")}
-                            onClick={() => quickSpawn("palette", p.id)}
-                          >
-                            <Plus size={11} />
-                          </button>
-                          <button
-                            className="v2-btn icon sm"
-                            style={{ width: 20, height: 20 }}
-                            title={p.custom ? t("dock.deleteCustomPalette") : t("dock.hideGeneric")}
-                            onClick={() => {
-                              if (p.custom) {
-                                if (window.confirm(t("dock.confirmDeletePalette", { name: p.name }))) deleteCustomPalette(p.id);
-                              } else {
-                                hideCatalogNode(`palette:${p.id}`);
-                              }
-                            }}
-                          >
-                            <Trash2 size={10} />
-                          </button>
-                        </div>
-                      </div>
-                      {Array.isArray(p.colors) && (
-                        <div style={{ display: "flex", height: 10, borderRadius: 3, overflow: "hidden", border: "1px solid var(--border-subtle)" }}>
-                          {p.colors.map((hex: string, idx: number) => (
-                            <span key={idx} style={{ flex: 1, background: hex }} />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <LibraryCard key={p.id} kind="palette" assetId={p.id} name={p.name}
+                      colors={p.colors} description={p.description}>
+                      <button
+                        className="v2-btn icon sm"
+                        style={{ width: 20, height: 20 }}
+                        title={p.custom ? t("dock.deleteCustomPalette") : t("dock.hideGeneric")}
+                        onClick={() => {
+                          if (p.custom) {
+                            if (window.confirm(t("dock.confirmDeletePalette", { name: p.name }))) deleteCustomPalette(p.id);
+                          } else {
+                            hideCatalogNode(`palette:${p.id}`);
+                          }
+                        }}
+                      >
+                        <Trash2 size={10} />
+                      </button>
+                    </LibraryCard>
                   ))}
                 </div>
               )}
@@ -847,26 +704,10 @@ export const LeftResourceDock: React.FC = () => {
                 {openGroups.textures ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
               </button>
               {openGroups.textures && (
-                <div className="v2-cat-items">
+                <div className="v2-cat-items v2-lib-grid">
                   {textures.map((tx: any) => (
-                    <div
-                      key={tx.id}
-                      className="v2-lib-card"
-                      draggable
-                      onDragStart={e => startAssetDrag(e, "texture", tx.id)}
-                      onDoubleClick={() => quickSpawn("texture", tx.id)}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 11.5 }}>{tx.name}</span>
-                        <button
-                          className="v2-btn icon sm"
-                          style={{ width: 20, height: 20 }}
-                          onClick={() => quickSpawn("texture", tx.id)}
-                        >
-                          <Plus size={11} />
-                        </button>
-                      </div>
-                    </div>
+                    <LibraryCard key={tx.id} kind="texture" assetId={tx.id} name={tx.name}
+                      description={tx.description} />
                   ))}
                 </div>
               )}
@@ -889,30 +730,8 @@ export const LeftResourceDock: React.FC = () => {
                   <div className="v2-cat-items">
                     {[...mcShaders.map((s: any) => ({ ...s, kind: "mc_shader" })), ...mcPostfx.map((s: any) => ({ ...s, kind: "mc_postfx" }))].map(
                       (item: any) => (
-                        <div
-                          key={`${item.kind}:${item.id}`}
-                          className="v2-lib-card"
-                          draggable
-                          title={item.description || ""}
-                          onDragStart={e => startAssetDrag(e, item.kind, item.id)}
-                          onDoubleClick={() => quickSpawn(item.kind, item.id)}
-                        >
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-                            <span style={{ fontWeight: 600, fontSize: 11.5 }}>{item.name}</span>
-                            {item.tag && (
-                              <span className="mono" style={{ fontSize: 9.5, color: "var(--text-3)", marginLeft: "auto", marginRight: 4 }}>
-                                {item.tag}
-                              </span>
-                            )}
-                            <button
-                              className="v2-btn icon sm"
-                              style={{ width: 20, height: 20 }}
-                              onClick={() => quickSpawn(item.kind, item.id)}
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                        </div>
+                        <LibraryCard key={`${item.kind}:${item.id}`} kind={item.kind} assetId={item.id}
+                          name={item.name} description={item.tag || item.description} />
                       )
                     )}
                   </div>

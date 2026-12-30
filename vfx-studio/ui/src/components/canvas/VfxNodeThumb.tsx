@@ -6,20 +6,22 @@ import { renderSingleFramePreview } from "@sdk/core/pipeline.js";
 import { compileVfxFile } from "@sdk/core/vfx-file.js";
 import { LAYER_NODE_TYPES } from "@sdk/core/categories.js";
 import { resolveNodeAsset, resolveNodeKind } from "@ui/utils/canvas-nodes";
-import type { VfxFile, VfxNode } from "@ui/types/studio";
+import type { LayerBounds, VfxFile, VfxNode } from "@ui/types/studio";
 
 interface VfxNodeThumbProps {
   node: VfxNode;
   /** File snapshot the preview is compiled from; its identity is stable while graph content is unchanged. */
   thumbFile: VfxFile;
   registry: any;
+  /** 节点库按内容边界放大，画布保留原始位置。 */
+  fitContent?: boolean;
 }
 
 const NEUTRAL_SWATCHES = ["#1a1a1a", "#333333", "#555555", "#777777", "#999999", "#bbbbbb", "#eeeeee"];
 const MONO_RGB = [[0, 0, 0], [32, 32, 32], [80, 80, 80], [130, 130, 130], [180, 180, 180], [220, 220, 220], [255, 255, 255]];
 
 /** Renders the peak frame of a single layer, or the brush shape of a texture, as a pixel preview. */
-const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry }) => {
+const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry, fitContent }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -27,6 +29,7 @@ const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry }) 
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     try {
+      let bounds: LayerBounds | undefined;
       let width: number;
       let height: number;
       let rgba: Uint8ClampedArray<ArrayBuffer>;
@@ -48,6 +51,7 @@ const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry }) 
         const compiled = compileVfxFile(singleLayerFile, registry);
         const peakFrame = node.data?.peakFrame ?? Math.floor((compiled.clip.frameCount || 20) * 0.45);
         const frame = renderSingleFramePreview(compiled, registry, peakFrame);
+        if (fitContent) bounds = (frame.layerBoundsById as Record<string, LayerBounds>)[node.id];
         width = frame.width || compiled.stage?.width || 128;
         height = frame.height || compiled.stage?.height || 128;
         rgba = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
@@ -62,13 +66,14 @@ const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry }) 
           }
         }
       }
-      canvas.width = width;
-      canvas.height = height;
-      ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
+      // 给轮廓留出四像素边距，避免贴边。
+      canvas.width = bounds ? bounds.maxX - bounds.minX + 9 : width;
+      canvas.height = bounds ? bounds.maxY - bounds.minY + 9 : height;
+      ctx.putImageData(new ImageData(rgba, width, height), bounds ? 4 - bounds.minX : 0, bounds ? 4 - bounds.minY : 0);
     } catch (error) {
       console.error("[canvas] node preview failed", node.id, error);
     }
-  }, [node, thumbFile, registry]);
+  }, [node, thumbFile, registry, fitContent]);
 
   return <canvas ref={canvasRef} className="vfx-thumb-pixel" />;
 };

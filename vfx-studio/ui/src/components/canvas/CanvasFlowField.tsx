@@ -52,6 +52,7 @@ export const CanvasFlowField: React.FC<CanvasFlowFieldProps> = ({ editor, theme,
       onNodeDragStop={graph.onNodeDragStop}
       onEdgeClick={onEdgeClick}
       onNodeContextMenu={contextMenu.onNodeContextMenu}
+      onSelectionContextMenu={contextMenu.onSelectionContextMenu}
       onNodeMouseMove={editor.onNodeMouseMove}
       onNodeMouseLeave={editor.onNodeMouseLeave}
       onPaneClick={editor.onPaneClick}

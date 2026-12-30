@@ -50,6 +50,7 @@ export interface ContextMenuItem {
 }
 
 export type ContextMenuState =
+  | { kind: "selection"; x: number; y: number }
   | { kind: "pane"; x: number; y: number; flow: XYPosition; addOnly: boolean }
   | { kind: "node"; x: number; y: number; nodeId: string }
   | { kind: "wire"; x: number; y: number; flow: XYPosition; sourceId: string; reversed: boolean };
