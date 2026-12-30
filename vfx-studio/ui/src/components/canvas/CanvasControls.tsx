@@ -102,7 +102,7 @@ export const CanvasControls: React.FC<CanvasControlsProps> = props => {
             announce(locked ? t("canvas.toastUnlocked") : t("canvas.toastLocked"));
           }}
         />
-        <CanvasToolButton label={t("canvas.toolHelp")} icon={<CircleHelp size={17} />} onClick={onHelp} />
+        <CanvasToolButton label={t("canvasHelp.title")} icon={<CircleHelp size={17} />} onClick={onHelp} />
       </div>
     </div>
   );

@@ -4,6 +4,9 @@
  */
 export type CanvasShortcutId =
   | "create"
+  | "editShape"
+  | "renameNode"
+  | "addFromLibrary"
   | "connectNew"
   | "wire"
   | "copy"
@@ -23,10 +26,14 @@ export type CanvasShortcutId =
   | "undo"
   | "redo"
   | "save"
-  | "play";
+  | "play"
+  | "timeline";
 
 export const CANVAS_SHORTCUT_KEYS: Record<CanvasShortcutId, string[][]> = {
   create: [["Tab"]],
+  editShape: [],
+  renameNode: [],
+  addFromLibrary: [],
   connectNew: [],
   wire: [],
   copy: [["Mod", "C"]],
@@ -46,7 +53,8 @@ export const CANVAS_SHORTCUT_KEYS: Record<CanvasShortcutId, string[][]> = {
   undo: [["Mod", "Z"]],
   redo: [["Mod", "Shift", "Z"]],
   save: [["Mod", "S"]],
-  play: [["Space"]]
+  play: [["Space"]],
+  timeline: [["Ctrl", "~"]]
 };
 
 export interface CanvasShortcutEntry {
@@ -66,6 +74,9 @@ export const CANVAS_SHORTCUT_GROUPS: CanvasShortcutGroup[] = [
     titleKey: "canvasHelp.groupCreate",
     entries: [
       { id: "create", hintKey: "canvasHelp.createHint" },
+      { id: "addFromLibrary", hintKey: "canvasHelp.addFromLibraryHint" },
+      { id: "editShape", hintKey: "canvasHelp.editShapeHint" },
+      { id: "renameNode", hintKey: "canvasHelp.renameNodeHint" },
       { id: "connectNew", hintKey: "canvasHelp.connectNewHint" },
       { id: "wire", hintKey: "canvasHelp.wireHint" },
       { id: "copy" },
@@ -96,11 +107,12 @@ export const CANVAS_SHORTCUT_GROUPS: CanvasShortcutGroup[] = [
   },
   {
     titleKey: "canvasHelp.groupHistory",
-    entries: [{ id: "undo" }, { id: "redo" }, { id: "save" }, { id: "play" }]
+    entries: [{ id: "undo" }, { id: "redo" }, { id: "save" }, { id: "play" }, { id: "timeline" }]
   }
 ];
 
 const KEY_LABELS: Record<string, string> = {
+  Ctrl: "Ctrl",
   Del: "Delete",
   Esc: "Esc",
   Backspace: "⌫"

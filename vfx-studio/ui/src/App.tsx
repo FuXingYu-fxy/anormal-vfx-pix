@@ -52,6 +52,10 @@ export const App: React.FC = () => {
           e.preventDefault();
           st.removeSelectedNodes();
         }
+      } else if (e.ctrlKey && !e.altKey && (e.code === "Backquote" || e.key === "~" || e.key === "`")) {
+        // 同一按键按住 Shift 时输入 ~，长按只切换一次。
+        e.preventDefault();
+        if (!e.repeat) st.toggleTimeline();
       } else if (e.key === " ") {
         e.preventDefault();
         st.setPlaying(!st.playing);
