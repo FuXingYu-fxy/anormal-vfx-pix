@@ -76,7 +76,7 @@
     "toastImported": "Imported {{file}}",
     "toastImportFailed": "Import failed",
     "toggleLeftDock": "Expand/collapse left project & node library",
-    "toggleRightDock": "Expand/collapse right stage & inspector",
+    "toggleStagePreview": "Project preview",
     "modeSwitchAria": "Creation dimension switch",
     "mode2d": "2D Pixel",
     "mode3d": "3D MC",
@@ -146,7 +146,7 @@
     "motion": "Rise {{rise}} · Jitter {{jitter}} · Breakup {{breakup}}",
     "paletteDriven": "Color driven by connected palette",
     "stage": "Stage: {{stage}}",
-    "inspectorHint": "Adjust params in the right inspector"
+    "inspectorHint": "Select the node to adjust parameters"
   },
   "canvas": {
     "toastConnected": "Connected \"{{from}}\" → \"{{to}}\"",
@@ -459,7 +459,7 @@
     "stageDeepStart": "Deep mode (relevance {{fidelity}}% · {{label}}): starting streaming thinking and spatiotemporal contract planning...",
     "stageFastStart": "Fast mode (relevance {{fidelity}}% · {{label}}): rapidly planning the spatiotemporal contract and emitting code in parallel...",
     "generateFailed": "Generation failed",
-    "partialWarn": "({{count}} auxiliary parts skipped — repaint them individually in the right inspector)",
+    "partialWarn": "({{count}} auxiliary parts skipped — repaint them individually in the node settings)",
     "palNote": " · auto-wired \"{{name}}\" palette",
     "stageCompositeDone": "Composite body \"{{name}}\" generated ({{count}} parts assembled per spatiotemporal contract{{palNote}}){{partialWarn}}",
     "toastCompositeDone": "Composite body generated ({{count}} parts{{palNote}})",

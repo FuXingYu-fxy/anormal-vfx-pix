@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 import type { Dimensions, NodeChange, NodePositionChange, OnNodeDrag } from "@xyflow/react";
-import { MC_NODE_TYPES } from "@sdk/core/categories.js";
+import { LAYER_NODE_TYPES, MC_NODE_TYPES } from "@sdk/core/categories.js";
 import { useStudioStore } from "@ui/store/studio-store";
 import {
   IN_HANDLE,
@@ -160,7 +160,7 @@ function deriveGraph(
     const data = cached && cached.dataKey === dataKey ? cached.data : { node: graphNode, thumbFile, registry };
     const node: VfxFlowNode = {
       id: graphNode.id,
-      type: "vfxNode",
+      type: LAYER_NODE_TYPES.has(graphNode.type) ? "vfxShape" : "vfxNode",
       position: { x: graphNode.x, y: graphNode.y },
       data,
       selected: isSelected,

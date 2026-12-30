@@ -2,7 +2,7 @@ import { useCallback, useReducer } from "react";
 import { useStudioStore } from "@ui/store/studio-store";
 import { captureGraphFragment } from "@ui/utils/canvas-clipboard.js";
 import type { GraphFragment } from "@ui/utils/canvas-clipboard.js";
-import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH } from "@ui/utils/canvas-graph.js";
+import { nodeCardSize } from "@ui/utils/canvas-graph.js";
 import { unionRects } from "@ui/utils/canvas-geometry.js";
 import type { CanvasPoint, CanvasRect } from "@ui/utils/canvas-geometry.js";
 
@@ -41,9 +41,7 @@ export function useCanvasClipboard(): CanvasClipboardController {
     if (!tab) return 0;
     const fragment = captureGraphFragment(tab.file.graph.nodes, tab.file.graph.wires, ids);
     if (!fragment.nodes.length) return 0;
-    const span =
-      unionRects(fragment.nodes.map(node => ({ x: node.x, y: node.y, width: NODE_CARD_WIDTH, height: NODE_CARD_BODY_HEIGHT }))) ??
-      ({ x: 0, y: 0, width: NODE_CARD_WIDTH, height: NODE_CARD_BODY_HEIGHT } as CanvasRect);
+    const span = unionRects(fragment.nodes.map(node => ({ x: node.x, y: node.y, ...nodeCardSize(node.type) })))!;
     clipboard = { fragment, span };
     reportChange();
     return fragment.nodes.length;

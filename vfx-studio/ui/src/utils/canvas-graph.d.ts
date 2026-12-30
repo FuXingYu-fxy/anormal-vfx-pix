@@ -6,6 +6,8 @@ export const IN_HANDLE: "in";
 export const OUT_HANDLE: "out";
 export const NODE_CARD_WIDTH: number;
 export const NODE_CARD_BODY_HEIGHT: number;
+/** 获取画布卡片尺寸，不含标题。 */
+export function nodeCardSize(type: string): { width: number; height: number };
 export const NODE_TITLE_HEIGHT: number;
 
 export interface WireConnection {

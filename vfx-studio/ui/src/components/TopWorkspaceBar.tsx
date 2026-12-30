@@ -7,7 +7,7 @@ import {
   Layers,
   MoreHorizontal,
   PanelLeft,
-  PanelRight,
+  MonitorPlay,
   Redo2,
   Save,
   Undo2,
@@ -24,9 +24,9 @@ export const TopWorkspaceBar: React.FC = () => {
   const setWorkspaceMode = useStudioStore(s => s.setWorkspaceMode);
   const setActiveSection = useStudioStore(s => s.setActiveSection);
   const leftDockOpen = useStudioStore(s => s.leftDockOpen);
-  const rightDockOpen = useStudioStore(s => s.rightDockOpen);
+  const stagePreviewOpen = useStudioStore(s => s.stagePreviewOpen);
   const toggleLeftDock = useStudioStore(s => s.toggleLeftDock);
-  const toggleRightDock = useStudioStore(s => s.toggleRightDock);
+  const toggleStagePreview = useStudioStore(s => s.toggleStagePreview);
   const tabs = useStudioStore(s => s.tabs);
   const activePath = useStudioStore(s => s.activePath);
   const switchTab = useStudioStore(s => s.switchTab);
@@ -238,11 +238,11 @@ export const TopWorkspaceBar: React.FC = () => {
         </div>
 
         <button
-          className={`v2-btn icon ${rightDockOpen ? "active" : ""}`}
-          title={t("topbar.toggleRightDock")}
-          onClick={toggleRightDock}
+          className={`v2-btn icon ${stagePreviewOpen ? "active" : ""}`}
+          title={t("topbar.toggleStagePreview")}
+          onClick={toggleStagePreview}
         >
-          <PanelRight size={14} />
+          <MonitorPlay size={14} />
         </button>
       </div>
     </header>

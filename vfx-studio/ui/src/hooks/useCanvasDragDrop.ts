@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { useStudioStore } from "@ui/store/studio-store";
-import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH } from "@ui/utils/canvas-graph.js";
+import { nodeCardSize } from "@ui/utils/canvas-graph.js";
 import type { CanvasPoint } from "@ui/utils/canvas-geometry.js";
 
 /** MIME type used by the node library to offer a node for dropping. */
@@ -73,9 +73,10 @@ export function useCanvasDragDrop(): CanvasDragDropController {
       if (!asset) return;
       event.preventDefault();
       const flow = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      const { width, height } = nodeCardSize(asset.kind);
       useStudioStore
         .getState()
-        .spawnNode(asset.kind, asset.assetId, flow.x - NODE_CARD_WIDTH / 2, flow.y - NODE_CARD_BODY_HEIGHT / 2);
+        .spawnNode(asset.kind, asset.assetId, flow.x - width / 2, flow.y - height / 2);
     },
     [screenToFlowPosition]
   );

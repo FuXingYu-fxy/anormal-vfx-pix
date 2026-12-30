@@ -7,7 +7,7 @@ import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
 import type { CanvasCreateItem } from "@ui/config/canvas-create-items";
 import { getWireTargetIds, resolveWire, resolveWireEndpoints } from "@ui/utils/canvas-graph.js";
-import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH } from "@ui/utils/canvas-graph.js";
+import { nodeCardSize } from "@ui/utils/canvas-graph.js";
 import { resolveNodeTitle } from "@ui/utils/canvas-nodes";
 import { useCanvasClipboard } from "@ui/hooks/useCanvasClipboard";
 import type { CanvasClipboardController } from "@ui/hooks/useCanvasClipboard";
@@ -136,11 +136,12 @@ export function useCanvasEditor(hostRef: RefObject<HTMLDivElement | null>): Canv
   const graph = useFlowGraph({ snapEnabled, wireAnchor, pulseId: viewport.pulseId });
 
   const createNode = useCallback((item: CanvasCreateItem, flow: XYPosition, connection?: NodeConnection) => {
+    const { width, height } = nodeCardSize(item.kind);
     useStudioStore.getState().spawnNode(
       item.kind,
       item.assetId,
-      Math.round(flow.x - NODE_CARD_WIDTH / 2),
-      Math.round(flow.y - NODE_CARD_BODY_HEIGHT / 2),
+      Math.round(flow.x - width / 2),
+      Math.round(flow.y - height / 2),
       connection ?? null
     );
   }, []);

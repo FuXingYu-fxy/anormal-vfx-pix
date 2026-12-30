@@ -9,7 +9,6 @@ import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
 import { encodeWavBlob, playStereoBuffer, stopStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
 import { TransformGizmo } from "./TransformGizmo";
-import { InspectorPanel } from "./InspectorPanel";
 import { SpriteExportModal } from "./SpriteExportModal";
 
 const STAGE_SIZE = 320;
@@ -72,7 +71,7 @@ async function deliverExportBlob(
 
 export const StageViewport: React.FC = () => {
   const { t } = useTranslation();
-  const rightDockOpen = useStudioStore(s => s.rightDockOpen);
+  const stagePreviewOpen = useStudioStore(s => s.stagePreviewOpen);
   const workspaceMode = useStudioStore(s => s.workspaceMode);
   const tabs = useStudioStore(s => s.tabs);
   const activePath = useStudioStore(s => s.activePath);
@@ -171,7 +170,7 @@ export const StageViewport: React.FC = () => {
 
   // Paint 2D stage strictly on reactive dependency changes (no 60fps spin when idle!)
   useEffect(() => {
-    if (workspaceMode !== "2d") return;
+    if (workspaceMode !== "2d" || !stagePreviewOpen) return;
     const canvas = pixelCanvasRef.current;
     if (!canvas || !file) return;
     const ctx = canvas.getContext("2d");
@@ -249,11 +248,11 @@ export const StageViewport: React.FC = () => {
     ctx.setLineDash([4, 3]);
     ctx.strokeRect(vfxRect.x + 0.5, vfxRect.y + 0.5, vfxRect.w - 1, vfxRect.h - 1);
     ctx.restore();
-  }, [workspaceMode, rightDockOpen, file, currentFrame, clipRuntime.version, clipRuntime.render, previewOverride, vfxRect, stageW, stageH, gridStep]);
+  }, [workspaceMode, stagePreviewOpen, file, currentFrame, clipRuntime.version, clipRuntime.render, previewOverride, vfxRect, stageW, stageH, gridStep]);
 
   // Lazy-mount WebGL1 Stage3D strictly when workspaceMode === "3d"
   useEffect(() => {
-    if (workspaceMode !== "3d" || !rightDockOpen || !canvas3dRef.current) return;
+    if (workspaceMode !== "3d" || !stagePreviewOpen || !canvas3dRef.current) return;
     let cancelled = false;
     const canvasEl = canvas3dRef.current;
 
@@ -279,20 +278,20 @@ export const StageViewport: React.FC = () => {
       stage3dRef.current?.destroy?.();
       stage3dRef.current = null;
     };
-  }, [workspaceMode, rightDockOpen]);
+  }, [workspaceMode, stagePreviewOpen]);
 
   // Compile 3D scene & upload GPU meshes only when graph/assets/render-clip change
   useEffect(() => {
     const s3d = stage3dRef.current;
-    if (workspaceMode !== "3d" || !rightDockOpen || !file || !s3d?.ok) return;
+    if (workspaceMode !== "3d" || !stagePreviewOpen || !file || !s3d?.ok) return;
     const scene = compileMc3dScene(file, registry, clipRuntime.render || null);
     s3d.setScene(scene);
-  }, [workspaceMode, rightDockOpen, stage3dReady, file, registry, clipRuntime.render, clipRuntime.version]);
+  }, [workspaceMode, stagePreviewOpen, stage3dReady, file, registry, clipRuntime.render, clipRuntime.version]);
 
   // Render current frame & camera/environment/postfx options cheaply
   useEffect(() => {
     const s3d = stage3dRef.current;
-    if (workspaceMode !== "3d" || !rightDockOpen || !file || !s3d?.ok) return;
+    if (workspaceMode !== "3d" || !stagePreviewOpen || !file || !s3d?.ok) return;
     const fps = clipRuntime.render?.fps || file.playback?.fps || 24;
     s3d.setOptions({
       cameraMode: file.stage?.cameraMode || "third",
@@ -301,10 +300,11 @@ export const StageViewport: React.FC = () => {
       postfxEnabled: file.stage?.postfxEnabled !== false
     });
     s3d.render(currentFrame, currentFrame / fps, clipRuntime.render || null);
-  }, [workspaceMode, rightDockOpen, stage3dReady, file, clipRuntime.render, clipRuntime.version, currentFrame]);
+  }, [workspaceMode, stagePreviewOpen, stage3dReady, file, clipRuntime.render, clipRuntime.version, currentFrame]);
 
   // Paint Waveform
   useEffect(() => {
+    if (!stagePreviewOpen) return;
     const wc = waveCanvasRef.current;
     if (!wc) return;
     const ctx = wc.getContext("2d");
@@ -327,7 +327,7 @@ export const StageViewport: React.FC = () => {
     const prog = ((currentFrame + 0.5) / fps) / Math.max(0.01, baked.durationSec);
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(clamp(prog, 0, 1) * ww, 0, 1.5, wh);
-  }, [clipRuntime.baked, clipRuntime.render, currentFrame, playing]);
+  }, [stagePreviewOpen, clipRuntime.baked, clipRuntime.render, currentFrame, playing]);
 
   const handleOpenSpriteExport = () => {
     if (!file || !clipRuntime.render) return;
@@ -426,13 +426,11 @@ export const StageViewport: React.FC = () => {
     return () => window.removeEventListener("vfx-trigger-export", onTriggerExport);
   }, [file, clipRuntime.render, clipRuntime.baked, exportingMp4, studioSettings]);
 
-  if (!rightDockOpen) return <aside className="v2-right" />;
-
   const frameTotal = clipRuntime.render?.frameCount || file?.playback?.frames || 20;
 
   return (
-    <aside className="v2-right">
-      <div className="v2-stage-section">
+    <>
+      <div className="v2-stage-section" hidden={!stagePreviewOpen}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" }}>
           <span style={{ fontWeight: 600, fontSize: 12 }}>
             {workspaceMode === "3d" ? t("stage.title3d") : t("stage.title2d")}
@@ -695,9 +693,6 @@ export const StageViewport: React.FC = () => {
         </div>
       </div>
 
-      {/* Dedicated Context Inspector */}
-      <InspectorPanel />
-
       {/* Professional PNG Spritesheet Export Studio */}
       <SpriteExportModal
         open={spriteExportOpen}
@@ -707,6 +702,6 @@ export const StageViewport: React.FC = () => {
         onClose={() => setSpriteExportOpen(false)}
         onExportBlob={(blob, filename, label) => deliverExportBlob(blob, filename, studioSettings, showToast, label)}
       />
-    </aside>
+    </>
   );
 };

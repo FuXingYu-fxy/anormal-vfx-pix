@@ -19,7 +19,6 @@ export const App: React.FC = () => {
   const boot = useStudioStore(s => s.boot);
   const activeSection = useStudioStore(s => s.activeSection);
   const leftDockOpen = useStudioStore(s => s.leftDockOpen);
-  const rightDockOpen = useStudioStore(s => s.rightDockOpen);
   const toast = useStudioStore(s => s.toast);
   const [slashFxMounted, setSlashFxMounted] = useState(false);
 
@@ -74,7 +73,7 @@ export const App: React.FC = () => {
           <div className="v2-shell">
             <TopWorkspaceBar />
 
-            <div className={`v2-main ${!rightDockOpen ? "right-off" : ""}`}>
+            <div className="v2-main">
               <main className="v2-center">
                 <div className="v2-canvas-stage-host">
                   <LeftResourceDock />

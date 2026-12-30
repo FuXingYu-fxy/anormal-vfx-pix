@@ -76,7 +76,7 @@
     "toastImported": "已导入 {{file}}",
     "toastImportFailed": "导入失败",
     "toggleLeftDock": "展开/收起左侧工程与节点库",
-    "toggleRightDock": "展开/收起右侧舞台与检查器",
+    "toggleStagePreview": "工程预览",
     "modeSwitchAria": "创作维度切换",
     "mode2d": "2D 像素",
     "mode3d": "3D MC",
@@ -146,7 +146,7 @@
     "motion": "上升 {{rise}} · 抖动 {{jitter}} · 破碎 {{breakup}}",
     "paletteDriven": "颜色由连入色板决定",
     "stage": "阶段: {{stage}}",
-    "inspectorHint": "右侧检查器调参"
+    "inspectorHint": "选中节点调参"
   },
   "canvas": {
     "toastConnected": "已连接「{{from}}」→「{{to}}」",
@@ -459,7 +459,7 @@
     "stageDeepStart": "深度模式（相关性 {{fidelity}}%·{{label}}）：正在启动流式思考与时空契约规划...",
     "stageFastStart": "快速模式（相关性 {{fidelity}}%·{{label}}）：正在极速规划时空契约与并发出码...",
     "generateFailed": "生成失败",
-    "partialWarn": "（{{count}} 个辅助部件跳过，可在右侧检查器单独补绘）",
+    "partialWarn": "（{{count}} 个辅助部件跳过，可选中节点单独补绘）",
     "palNote": " · 已自动连线「{{name}}」色板",
     "stageCompositeDone": "已生成复合主体「{{name}}」（共 {{count}} 部件，按时空契约有序拼合{{palNote}}）{{partialWarn}}",
     "toastCompositeDone": "已生成复合主体（{{count}} 部件{{palNote}}）",

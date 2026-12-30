@@ -143,7 +143,7 @@ export interface StudioState {
   workspaceMode: WorkspaceMode;
   leftDockOpen: boolean;
   leftTab: "files" | "nodes";
-  rightDockOpen: boolean;
+  stagePreviewOpen: boolean;
   timelineOpen: boolean;
   composerOpen: boolean;
   /** True while the AI composer is generating, so the canvas can surface progress when the composer is closed. */
@@ -185,7 +185,7 @@ export interface StudioState {
   setWorkspaceMode: (mode: WorkspaceMode) => void;
   setLeftTab: (tab: "files" | "nodes") => void;
   toggleLeftDock: () => void;
-  toggleRightDock: () => void;
+  toggleStagePreview: () => void;
   toggleTimeline: () => void;
   setComposerOpen: (open: boolean) => void;
   toggleComposer: () => void;
@@ -423,7 +423,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     workspaceMode: "2d",
     leftDockOpen: true,
     leftTab: "files",
-    rightDockOpen: true,
+    stagePreviewOpen: false,
     timelineOpen: false,
     composerOpen: false,
     aiBusy: false,
@@ -499,7 +499,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     setLeftTab: tab => set({ leftTab: tab }),
     toggleLeftDock: () => set(s => ({ leftDockOpen: !s.leftDockOpen })),
-    toggleRightDock: () => set(s => ({ rightDockOpen: !s.rightDockOpen })),
+    toggleStagePreview: () => set(s => ({ stagePreviewOpen: !s.stagePreviewOpen })),
     toggleTimeline: () => set(s => ({ timelineOpen: !s.timelineOpen })),
     setComposerOpen: open => set({ composerOpen: open }),
     toggleComposer: () => set(s => ({ composerOpen: !s.composerOpen })),

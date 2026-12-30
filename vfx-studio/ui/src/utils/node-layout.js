@@ -3,7 +3,7 @@
  * Zero external dependencies; shared between React Studio store and automated tests.
  */
 import { MC_NODE_TYPES } from "../../../sdk/core/categories.js";
-import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH, NODE_TITLE_HEIGHT } from "./canvas-graph.js";
+import { nodeCardSize, NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH, NODE_TITLE_HEIGHT } from "./canvas-graph.js";
 
 export { NODE_CARD_WIDTH };
 export const COL_GAP_X = 30;
@@ -32,11 +32,10 @@ export const NODE_CARD_HEIGHT = NODE_TITLE_HEIGHT + NODE_CARD_BODY_HEIGHT;
 
 /**
  * Estimates the vertical space a node occupies.
- * Every node kind renders the same card size, so the estimate does not depend on content or wires.
  * @returns {number} Node height in canvas units
  */
-export function estimateNodeHeight() {
-  return NODE_CARD_HEIGHT;
+export function estimateNodeHeight(node) {
+  return NODE_TITLE_HEIGHT + nodeCardSize(node?.type).height;
 }
 
 function filterLayoutNodes(nodes, workspaceMode = "2d") {
@@ -112,12 +111,13 @@ export function computeDenseAutoLayout(nodes, wires = [], { workspaceMode = "2d"
       return String(a.id).localeCompare(String(b.id));
     });
 
+    const columnWidth = Math.max(...group.map(n => nodeCardSize(n.type).width));
     let curY = LAYOUT_ORIGIN_Y;
     let colCount = 0;
     for (const n of group) {
       const h = estimateNodeHeight(n, wires);
       if (colCount > 0 && curY + h > LAYOUT_ORIGIN_Y + MAX_COLUMN_HEIGHT) {
-        curX += COL_STRIDE_X;
+        curX += columnWidth + COL_GAP_X;
         curY = LAYOUT_ORIGIN_Y;
         colCount = 0;
       }
@@ -128,13 +128,13 @@ export function computeDenseAutoLayout(nodes, wires = [], { workspaceMode = "2d"
 
       if (x < minX) minX = x;
       if (y < minY) minY = y;
-      if (x + NODE_CARD_WIDTH > maxX) maxX = x + NODE_CARD_WIDTH;
+      if (x + columnWidth > maxX) maxX = x + columnWidth;
       if (y + h > maxY) maxY = y + h;
 
       curY += h + ROW_GAP_Y;
       colCount++;
     }
-    curX += COL_STRIDE_X;
+    curX += columnWidth + COL_GAP_X;
   }
 
   return {
@@ -153,13 +153,15 @@ export function computeDenseAutoLayout(nodes, wires = [], { workspaceMode = "2d"
  */
 export function findSmartNodePosition(existingNodes, wires = [], kind = "body", { workspaceMode = "2d", preferredX = null, preferredY = null } = {}) {
   const visible = filterLayoutNodes(existingNodes, workspaceMode);
+  const newW = nodeCardSize(kind).width;
+  const stride = newW + COL_GAP_X;
   const newH = estimateNodeHeight({ type: kind, data: {} }, []);
 
   // Build existing rects once
   const rects = visible.map(n => ({
     x: Number(n.x ?? 0),
     y: Number(n.y ?? 0),
-    w: NODE_CARD_WIDTH,
+    w: nodeCardSize(n.type).width,
     h: estimateNodeHeight(n, wires),
     cat: getNodeCategoryIndex(n.type)
   }));
@@ -167,7 +169,7 @@ export function findSmartNodePosition(existingNodes, wires = [], kind = "body", 
   const isFree = (cx, cy) => {
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i];
-      if (rectsOverlap(cx, cy, NODE_CARD_WIDTH, newH, r.x, r.y, r.w, r.h, 12)) {
+      if (rectsOverlap(cx, cy, newW, newH, r.x, r.y, r.w, r.h, 12)) {
         return false;
       }
     }
@@ -182,7 +184,7 @@ export function findSmartNodePosition(existingNodes, wires = [], kind = "body", 
     for (let step = 1; step <= 8; step++) {
       const candDown = py + step * (newH + ROW_GAP_Y);
       if (isFree(px, candDown)) return { x: px, y: candDown };
-      const candRight = px + step * COL_STRIDE_X;
+      const candRight = px + step * stride;
       if (isFree(candRight, py)) return { x: candRight, y: py };
     }
   }
@@ -205,7 +207,7 @@ export function findSmartNodePosition(existingNodes, wires = [], kind = "body", 
     baseX = Math.round(maxLeftRight + COL_GAP_X);
   } else if (rightCats.length) {
     const minRightX = Math.min(...rightCats.map(r => r.x));
-    baseX = Math.max(LAYOUT_ORIGIN_X, Math.round(minRightX - COL_STRIDE_X));
+    baseX = Math.max(LAYOUT_ORIGIN_X, Math.round(minRightX - stride));
   } else {
     baseX = LAYOUT_ORIGIN_X;
   }
@@ -215,11 +217,11 @@ export function findSmartNodePosition(existingNodes, wires = [], kind = "body", 
 
   // Try baseX first, then overflow sub-columns to the right
   for (let colOffset = 0; colOffset < 10; colOffset++) {
-    const candX = Math.round(baseX + colOffset * COL_STRIDE_X);
+    const candX = Math.round(baseX + colOffset * stride);
     // Collect candidate Y positions: startY + bottom edge of every node horizontally near candX
     const nearYSet = new Set([startY]);
     for (const r of rects) {
-      if (candX < r.x + r.w + 14 && candX + NODE_CARD_WIDTH + 14 > r.x) {
+      if (candX < r.x + r.w + 14 && candX + newW + 14 > r.x) {
         nearYSet.add(Math.round(r.y + r.h + ROW_GAP_Y));
       }
     }

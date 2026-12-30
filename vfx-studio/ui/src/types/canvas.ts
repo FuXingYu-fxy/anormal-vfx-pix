@@ -11,8 +11,8 @@ export interface VfxNodeData extends Record<string, unknown> {
   registry: any;
 }
 
-/** The single React Flow node type used for every VFX graph node. */
-export type VfxFlowNode = Node<VfxNodeData, "vfxNode">;
+/** 画布普通节点与形态预览节点。 */
+export type VfxFlowNode = Node<VfxNodeData, "vfxNode" | "vfxShape">;
 
 /** Data carried by every React Flow edge. */
 export interface VfxEdgeData extends Record<string, unknown> {

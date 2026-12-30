@@ -4,6 +4,8 @@
  * Zero external dependencies.
  */
 
+import { LAYER_NODE_TYPES } from "../../../sdk/core/categories.js";
+
 /** Handle id of the single input anchor on the left edge of a node card. */
 export const IN_HANDLE = "in";
 
@@ -15,6 +17,13 @@ export const NODE_CARD_WIDTH = 196;
 
 /** Height of a node card body; the title row floats above it and is not part of the card box. */
 export const NODE_CARD_BODY_HEIGHT = 72;
+
+/** 形态节点为动态预览留出空间，其他节点保持紧凑尺寸。 */
+export function nodeCardSize(type) {
+  return LAYER_NODE_TYPES.has(type)
+    ? { width: 296, height: 196 }
+    : { width: NODE_CARD_WIDTH, height: NODE_CARD_BODY_HEIGHT };
+}
 
 /** Height of the title row floating above a node card. */
 export const NODE_TITLE_HEIGHT = 20;

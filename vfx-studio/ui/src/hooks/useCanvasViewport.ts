@@ -3,7 +3,7 @@ import { useReactFlow, useStoreApi } from "@xyflow/react";
 import { clamp } from "@sdk/core/math.js";
 import { MC_NODE_TYPES } from "@sdk/core/categories.js";
 import { useStudioStore } from "@ui/store/studio-store";
-import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH, NODE_TITLE_HEIGHT } from "@ui/utils/canvas-graph.js";
+import { nodeCardSize, NODE_TITLE_HEIGHT } from "@ui/utils/canvas-graph.js";
 import {
   CANVAS_MAX_ZOOM,
   CANVAS_MIN_ZOOM,
@@ -27,8 +27,9 @@ const PULSE_MS = 1200;
  * @param node Graph node
  * @returns Rectangle in canvas units
  */
-export function nodeCanvasRect(node: Pick<VfxNode, "x" | "y">): CanvasRect {
-  return { x: node.x, y: node.y - NODE_TITLE_HEIGHT, width: NODE_CARD_WIDTH, height: NODE_TITLE_HEIGHT + NODE_CARD_BODY_HEIGHT };
+export function nodeCanvasRect(node: Pick<VfxNode, "x" | "y" | "type">): CanvasRect {
+  const { width, height } = nodeCardSize(node.type);
+  return { x: node.x, y: node.y - NODE_TITLE_HEIGHT, width, height: NODE_TITLE_HEIGHT + height };
 }
 
 /** Lists the nodes of the active file that the current workspace mode shows. */
@@ -113,7 +114,7 @@ export function useCanvasViewport(inset: ViewportInset): CanvasViewportControlle
     const onFocusNode = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (!detail?.id) return;
-      const rect = nodeCanvasRect(detail);
+      const rect = nodeCanvasRect(visibleNodes().find(node => node.id === detail.id) ?? detail);
       if (detail.center === false) {
         fitRect(rect, getZoom(), FOCUS_DURATION_MS);
       } else {

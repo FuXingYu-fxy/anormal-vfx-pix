@@ -9,6 +9,7 @@ import {
   getWireTargetIds,
   inferAutoWirePort,
   isWirePartner,
+  nodeCardSize,
   nodeContentSignature,
   resolveWire,
   resolveWireEndpoints
@@ -26,7 +27,7 @@ import {
   collectInheritedWires,
   instantiateGraphFragment
 } from "../vfx-studio/ui/src/utils/canvas-clipboard.js";
-import { NODE_CARD_HEIGHT as LAYOUT_NODE_HEIGHT, estimateNodeHeight } from "../vfx-studio/ui/src/utils/node-layout.js";
+import { NODE_CARD_HEIGHT as LAYOUT_NODE_HEIGHT, computeDenseAutoLayout, estimateNodeHeight } from "../vfx-studio/ui/src/utils/node-layout.js";
 
 const node = (id, type, data = {}) => ({ id, type, x: 0, y: 0, data });
 const wire = (from, to, port) => ({ from, to, port });
@@ -233,6 +234,15 @@ test("the layout engine sizes nodes like the canvas renders them", () => {
   assert.equal(LAYOUT_NODE_HEIGHT, NODE_TITLE_HEIGHT + NODE_CARD_BODY_HEIGHT);
   assert.equal(estimateNodeHeight({ type: "palette", data: {} }), LAYOUT_NODE_HEIGHT);
   assert.equal(NODE_CARD_WIDTH, 196);
+});
+
+test("形态预览在自动排列时为下一行和右侧节点保留空间", () => {
+  const nodes = [node("a", "body"), node("b", "ribbon"), node("c", "mc_postfx")];
+  const { positions } = computeDenseAutoLayout(nodes, [], { workspaceMode: "3d" });
+  const { width, height } = nodeCardSize("body");
+  assert.ok(width > NODE_CARD_WIDTH && height > NODE_CARD_BODY_HEIGHT);
+  assert.ok(positions.get("b").y - positions.get("a").y >= height + NODE_TITLE_HEIGHT);
+  assert.ok(positions.get("c").x - positions.get("a").x >= width);
 });
 
 test("a wire to a node on the left detours around both cards instead of crossing them", () => {

@@ -15,13 +15,15 @@ interface VfxNodeThumbProps {
   registry: any;
   /** 节点库按内容边界放大，画布保留原始位置。 */
   fitContent?: boolean;
+  /** 仅画布中的形态节点按需播放。 */
+  playing?: boolean;
 }
 
 const NEUTRAL_SWATCHES = ["#1a1a1a", "#333333", "#555555", "#777777", "#999999", "#bbbbbb", "#eeeeee"];
 const MONO_RGB = [[0, 0, 0], [32, 32, 32], [80, 80, 80], [130, 130, 130], [180, 180, 180], [220, 220, 220], [255, 255, 255]];
 
-/** Renders the peak frame of a single layer, or the brush shape of a texture, as a pixel preview. */
-const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry, fitContent }) => {
+/** 绘制笔触、静态峰值帧或独立播放的形态预览。 */
+function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeThumbProps): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -29,34 +31,34 @@ const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry, fi
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     try {
-      let bounds: LayerBounds | undefined;
-      let width: number;
-      let height: number;
-      let rgba: Uint8ClampedArray<ArrayBuffer>;
       if (node.type === "texture") {
         const asset = resolveNodeAsset(node, registry);
         if (!asset) return;
-        width = 84;
-        height = 42;
-        rgba = renderTexturePreview(asset, width, height, registry?.get("palette", "mono")?.rgb ?? MONO_RGB);
-      } else {
-        // Keep this layer and every upstream node so connected palettes, elements and traits show in the preview.
-        const singleLayerFile = {
-          ...thumbFile,
-          graph: {
-            ...thumbFile.graph,
-            nodes: thumbFile.graph.nodes.filter(n => n.id === node.id || !LAYER_NODE_TYPES.has(n.type))
-          }
-        };
-        const compiled = compileVfxFile(singleLayerFile, registry);
-        const peakFrame = node.data?.peakFrame ?? Math.floor((compiled.clip.frameCount || 20) * 0.45);
-        const frame = renderSingleFramePreview(compiled, registry, peakFrame);
-        if (fitContent) bounds = (frame.layerBoundsById as Record<string, LayerBounds>)[node.id];
-        width = frame.width || compiled.stage?.width || 128;
-        height = frame.height || compiled.stage?.height || 128;
-        rgba = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
-        rgba.set(frame.back);
-        const front = frame.front;
+        canvas.width = 84;
+        canvas.height = 42;
+        const rgba = renderTexturePreview(asset, 84, 42, registry?.get("palette", "mono")?.rgb ?? MONO_RGB);
+        ctx.putImageData(new ImageData(rgba, 84, 42), 0, 0);
+        return;
+      }
+      // Keep this layer and every upstream node so connected palettes, elements and traits show in the preview.
+      const singleLayerFile = {
+        ...thumbFile,
+        graph: {
+          ...thumbFile.graph,
+          nodes: thumbFile.graph.nodes.filter(n => n.id === node.id || !LAYER_NODE_TYPES.has(n.type))
+        }
+      };
+      const compiled = compileVfxFile(singleLayerFile, registry);
+      const peakFrame = node.data?.peakFrame ?? Math.floor((compiled.clip.frameCount || 20) * 0.45);
+      const { frameCount, fps } = compiled.clip;
+      const cache = playing ? new Map() : null;
+
+      /** 合并前后景，动画保留固定舞台坐标，静态素材可按内容裁剪。 */
+      const paint = (index: number): void => {
+        const frame = renderSingleFramePreview(compiled, registry, index, cache);
+        const bounds = fitContent ? (frame.layerBoundsById as Record<string, LayerBounds>)[node.id] : undefined;
+        const { width, height, front } = frame;
+        const rgba = new Uint8ClampedArray(frame.back);
         for (let i = 0; i < rgba.length; i += 4) {
           if (front[i + 3] > 0) {
             rgba[i] = front[i];
@@ -65,18 +67,28 @@ const PixelThumb: React.FC<VfxNodeThumbProps> = ({ node, thumbFile, registry, fi
             rgba[i + 3] = front[i + 3];
           }
         }
-      }
-      // 给轮廓留出四像素边距，避免贴边。
-      canvas.width = bounds ? bounds.maxX - bounds.minX + 9 : width;
-      canvas.height = bounds ? bounds.maxY - bounds.minY + 9 : height;
-      ctx.putImageData(new ImageData(rgba, width, height), bounds ? 4 - bounds.minX : 0, bounds ? 4 - bounds.minY : 0);
+        const w = bounds ? bounds.maxX - bounds.minX + 9 : width;
+        const h = bounds ? bounds.maxY - bounds.minY + 9 : height;
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+        ctx.putImageData(new ImageData(rgba, width, height), bounds ? 4 - bounds.minX : 0, bounds ? 4 - bounds.minY : 0);
+      };
+
+      if (!playing) return paint(peakFrame);
+      paint(0);
+      let index = 0;
+      const timer = window.setInterval(() => {
+        index = (index + 1) % frameCount;
+        paint(index);
+      }, 1000 / fps);
+      return () => window.clearInterval(timer);
     } catch (error) {
       console.error("[canvas] node preview failed", node.id, error);
     }
-  }, [node, thumbFile, registry, fitContent]);
+  }, [node, thumbFile, registry, fitContent, playing]);
 
   return <canvas ref={canvasRef} className="vfx-thumb-pixel" />;
-};
+}
 
 /** Shows a palette as a row of color steps. */
 const PaletteThumb: React.FC<VfxNodeThumbProps> = ({ node, registry }) => {
