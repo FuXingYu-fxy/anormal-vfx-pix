@@ -7,7 +7,7 @@ import { compileMc3dScene } from "@sdk/mc3d/compiler.js";
 import { getHostBridge } from "@ui/bridge/index";
 import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
-import { encodeWavBlob, playStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
+import { encodeWavBlob, playStereoBuffer, stopStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
 import { TransformGizmo } from "./TransformGizmo";
 import { InspectorPanel } from "./InspectorPanel";
 import { SpriteExportModal } from "./SpriteExportModal";
@@ -133,6 +133,11 @@ export const StageViewport: React.FC = () => {
       h: rh
     };
   }, [stageW, stageH]);
+
+  // 暂停、静音或离开工作台时停止音效，避免画面停止后音源继续播放。
+  useEffect(() => {
+    if (playing && !muted) return stopStereoBuffer;
+  }, [playing, muted]);
 
   // Demand-Driven Playback Timer (sleeps completely when paused -> 0% idle CPU!)
   useEffect(() => {

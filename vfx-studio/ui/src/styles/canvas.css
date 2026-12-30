@@ -309,6 +309,7 @@
     linear-gradient(currentColor, currentColor) center / 1.5px 9px no-repeat;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 150ms ease;
 }
 
 .react-flow__handle-left.vfx-handle::after {
@@ -323,8 +324,15 @@
   cursor: crosshair;
 }
 
+.react-flow__node.selected .vfx-handle::after,
 .react-flow__node:not(.dragging) .vfx-handle.show-crosshair::after {
   opacity: 1;
+}
+
+/* 拖线时只展示可连接端点的光圈，避免淡出的准心随感应区一起放大。 */
+.vfx-flow:has(.connectingfrom) .react-flow__node .vfx-handle::after {
+  opacity: 0;
+  transition: none;
 }
 
 /* 拖线时复用隐藏的准心作为卡片内的命中区，不改变端点坐标和外侧感应区。 */

@@ -16,14 +16,18 @@ export function unlockAudioContext() {
   } catch {}
 }
 
+/** 停止当前音源，保留音频上下文供下次播放使用。 */
+export function stopStereoBuffer(): void {
+  activeSrc?.stop();
+  activeSrc = null;
+}
+
 export function playStereoBuffer(L?: Float32Array | null, R?: Float32Array | null, muted = false) {
   if (muted || !L?.length || !R?.length) return;
   try {
     unlockAudioContext();
     if (!audioCtx || audioCtx.state === "suspended") return;
-    if (activeSrc) {
-      try { activeSrc.stop(); } catch {}
-    }
+    stopStereoBuffer();
     const ab = audioCtx.createBuffer(2, L.length, SR);
     ab.getChannelData(0).set(L);
     ab.getChannelData(1).set(R);

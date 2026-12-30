@@ -24,6 +24,10 @@ type LibraryCardProps = {
   children?: ReactNode;
 };
 
+// 画布已有落点预览，复用透明图片隐藏浏览器默认的卡片拖影。
+const transparentDragImage = new Image();
+transparentDragImage.src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>";
+
 const shapeFactories: Record<string, () => VfxNode> = {
   ribbon: makeDefaultRibbonNode,
   projectile: makeDefaultProjectileNode,
@@ -75,6 +79,7 @@ export function LibraryCard({ children, ...props }: LibraryCardProps): ReactElem
   function startDrag(event: DragEvent<HTMLDivElement>): void {
     event.dataTransfer.setData("application/vfx-asset", JSON.stringify({ kind, assetId }));
     event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setDragImage(transparentDragImage, 0, 0);
   }
 
   /** 在画布自动选位。 */
