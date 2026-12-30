@@ -1,6 +1,9 @@
 {
   "nav": {
-    "workbench": "Workbench",
+    "files": "Project Files",
+    "filesShort": "Files",
+    "nodes": "Node Library",
+    "nodesShort": "Nodes",
     "slashfx": "SlashFX Hand-Drawn Slash Studio",
     "slashfxShort": "SlashFX",
     "gallery": "Reference Card Gallery",
@@ -262,6 +265,7 @@
     "toastMc3dExported": "Exported MC 3D (RP+BP) -> {{dir}}",
     "toastMc3dFailed": "Failed to export MC 3D",
     "title3d": "3D MC Stage",
+    "expandShape": "Double-click to enlarge and edit shape",
     "title2d": "2D Transparent Preview",
     "sizeBtnHint": "Adjust skill logical canvas size and reference grid (supports extra-tall/wide, no trimming by default)",
     "frameCounter": "Frame {{current}}/{{total}}",
@@ -626,8 +630,6 @@
     "toastDeleteFailed": "Delete failed",
     "folderHint": "{{path}} (right-click to manage / drag files in to move)",
     "fileHint": "{{path}} (right-click to rename/duplicate/delete)",
-    "tabFiles": "Project Files",
-    "tabNodes": "Node Library",
     "searchProjects": "Search projects...",
     "newEffectHint": "Create a new effect or start from a template",
     "newFolderHint": "New Folder",

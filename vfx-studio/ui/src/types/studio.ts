@@ -5,6 +5,8 @@ export interface LayerTransform {
   y: number;
   scaleX: number;
   scaleY: number;
+  /** 边中点改变宽高比例后，允许角点独立调整两轴。 */
+  freeResize?: boolean;
   rotationDeg: number;
   pivotX: number;
   pivotY: number;

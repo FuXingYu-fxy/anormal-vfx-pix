@@ -45,7 +45,7 @@ button {
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 56px 1fr;
   background: var(--bg-canvas);
 }
 
@@ -58,7 +58,6 @@ button {
 }
 
 .v2-rail {
-  width: 48px;
   height: 100%;
   background: var(--bg-surface-1);
   border-right: 1px solid var(--border-subtle);
@@ -96,7 +95,7 @@ button {
 
 .v2-rail-btn {
   position: relative;
-  width: 38px;
+  width: 46px;
   padding: 6px 2px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -435,38 +434,6 @@ button {
 
 .v2-left.collapsed {
   display: none;
-}
-
-.v2-dock-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--glass-border);
-  background: transparent;
-}
-
-.v2-dock-tabs.two-col {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-.v2-dock-tab {
-  height: 34px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-3);
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.v2-dock-tab:hover {
-  color: var(--text-2);
-}
-
-.v2-dock-tab.active {
-  color: var(--text-1);
-  border-bottom-color: var(--accent-lime);
-  background: rgba(255, 255, 255, 0.02);
 }
 
 .v2-dock-toolbar {
@@ -832,6 +799,7 @@ button {
 }
 
 .v2-stage-box.transparent-2d,
+.v2-stage-canvas.transparent-2d,
 .vfx-node-card.vfx-shape-card {
   background-color: var(--stage-checker-a);
   background-image:

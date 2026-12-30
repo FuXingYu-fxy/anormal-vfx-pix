@@ -7,7 +7,7 @@ import { compileMc3dScene } from "@sdk/mc3d/compiler.js";
 import { getHostBridge } from "@ui/bridge/index";
 import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
-import { encodeWavBlob, playStereoBuffer, stopStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
+import { encodeWavBlob, playStereoBuffer, unlockAudioContext } from "@ui/utils/audio-player";
 import { TransformGizmo } from "./TransformGizmo";
 import { SpriteExportModal } from "./SpriteExportModal";
 
@@ -133,10 +133,15 @@ export const StageViewport: React.FC = () => {
     };
   }, [stageW, stageH]);
 
-  // 暂停、静音或离开工作台时停止音效，避免画面停止后音源继续播放。
+  // 按钮、空格和取消静音都从工程当前帧开始发声。
   useEffect(() => {
-    if (playing && !muted) return stopStereoBuffer;
-  }, [playing, muted]);
+    const { render, baked } = clipRuntime;
+    if (!playing || muted || !render || !baked) return;
+    return playStereoBuffer(baked.wetL, baked.wetR, false, {
+      offset: useStudioStore.getState().currentFrame / render.fps,
+      duration: render.frameCount / render.fps
+    });
+  }, [playing, muted, clipRuntime.render, clipRuntime.baked]);
 
   // Demand-Driven Playback Timer (sleeps completely when paused -> 0% idle CPU!)
   useEffect(() => {
@@ -157,9 +162,6 @@ export const StageViewport: React.FC = () => {
         const st = useStudioStore.getState();
         const nextF = (st.currentFrame + 1) % N;
         st.setCurrentFrame(nextF);
-        if (nextF === 0 && st.clipRuntime.baked) {
-          playStereoBuffer(st.clipRuntime.baked.wetL, st.clipRuntime.baked.wetR, st.muted);
-        }
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -657,11 +659,7 @@ export const StageViewport: React.FC = () => {
             className={`v2-btn sm ${playing ? "lime" : ""}`}
             onClick={() => {
               unlockAudioContext();
-              const next = !playing;
-              setPlaying(next);
-              if (next && clipRuntime.baked) {
-                playStereoBuffer(clipRuntime.baked.wetL, clipRuntime.baked.wetR, muted);
-              }
+              setPlaying(!playing);
             }}
           >
             {playing ? <Pause size={12} /> : <Play size={12} />}
@@ -675,7 +673,7 @@ export const StageViewport: React.FC = () => {
             style={{ flex: 1, height: 24, background: "var(--bg-input)", borderRadius: 4, border: "1px solid var(--border-subtle)", cursor: "pointer" }}
             title={t("stage.waveformHint")}
             onClick={() => {
-              if (clipRuntime.baked) playStereoBuffer(clipRuntime.baked.wetL, clipRuntime.baked.wetR, false);
+              if (!playing && clipRuntime.baked) playStereoBuffer(clipRuntime.baked.wetL, clipRuntime.baked.wetR, false);
             }}
           />
 

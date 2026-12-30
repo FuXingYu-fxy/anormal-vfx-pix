@@ -1,6 +1,9 @@
 {
   "nav": {
-    "workbench": "工作台",
+    "files": "工程文件",
+    "filesShort": "工程文件",
+    "nodes": "节点库",
+    "nodesShort": "节点库",
     "slashfx": "手绘刀光工坊 (SlashFX)",
     "slashfxShort": "刀光",
     "gallery": "参考卡画廊",
@@ -262,6 +265,7 @@
     "toastMc3dExported": "已导出 MC 3D (RP+BP) -> {{dir}}",
     "toastMc3dFailed": "导出 MC 3D 失败",
     "title3d": "3D MC 舞台",
+    "expandShape": "双击放大并编辑形态",
     "title2d": "2D 透明预览",
     "sizeBtnHint": "调整技能逻辑画布尺寸与参考网格（支持超长竖幅/横幅，默认不裁边）",
     "frameCounter": "帧 {{current}}/{{total}}",
@@ -626,8 +630,6 @@
     "toastDeleteFailed": "删除失败",
     "folderHint": "{{path}}（右键管理 / 拖入文件以移动）",
     "fileHint": "{{path}}（右键重命名/复制/删除）",
-    "tabFiles": "工程文件",
-    "tabNodes": "节点库",
     "searchProjects": "搜索工程...",
     "newEffectHint": "新建特效或从模板创建",
     "newFolderHint": "新建文件夹",

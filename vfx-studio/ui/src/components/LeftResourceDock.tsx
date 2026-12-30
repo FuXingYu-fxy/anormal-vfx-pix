@@ -41,8 +41,7 @@ export const LeftResourceDock: React.FC = () => {
     { kind: "emitter", assetId: null, name: t("dock.shapeEmitter"), desc: t("dock.shapeEmitterDesc") }
   ];
   const leftDockOpen = useStudioStore(s => s.leftDockOpen);
-  const leftTab = useStudioStore(s => s.leftTab);
-  const setLeftTab = useStudioStore(s => s.setLeftTab);
+  const resourcePanel = useStudioStore(s => s.resourcePanel);
   const workspaceMode = useStudioStore(s => s.workspaceMode);
   const entries = useStudioStore(s => s.entries);
   const templates = useStudioStore(s => s.templates);
@@ -88,7 +87,7 @@ export const LeftResourceDock: React.FC = () => {
   useEffect(() => {
     setCtxMenu(null);
     setNewMenuOpen(false);
-  }, [leftTab, leftDockOpen]);
+  }, [resourcePanel, leftDockOpen]);
 
   useEffect(() => {
     if (!ctxMenu) return;
@@ -292,24 +291,7 @@ export const LeftResourceDock: React.FC = () => {
 
   return (
     <aside ref={dockRef} className={`v2-left ${leftDockOpen ? "open" : "collapsed"}`} aria-hidden={!leftDockOpen}>
-      {/* 2-Tab Workbench Sidebar: Project Files & V1 Orthogonal Node Library */}
-      <div className="v2-dock-tabs two-col">
-        <button
-          className={`v2-dock-tab ${leftTab === "files" ? "active" : ""}`}
-          onClick={() => setLeftTab("files")}
-        >
-          {t("dock.tabFiles")}
-        </button>
-        <button
-          className={`v2-dock-tab ${leftTab === "nodes" ? "active" : ""}`}
-          onClick={() => setLeftTab("nodes")}
-        >
-          {t("dock.tabNodes")}
-        </button>
-      </div>
-
-      {/* ==================== TAB 1: Project Files ==================== */}
-      {leftTab === "files" && (
+      {resourcePanel === "files" && (
         <>
           <div className="v2-dock-toolbar" style={{ position: "relative" }}>
             <input
@@ -416,8 +398,7 @@ export const LeftResourceDock: React.FC = () => {
         </>
       )}
 
-      {/* ==================== TAB 2: V1 Orthogonal Node Library ==================== */}
-      {leftTab === "nodes" && (
+      {resourcePanel === "nodes" && (
         <>
           <div className="v2-dock-toolbar">
             <input

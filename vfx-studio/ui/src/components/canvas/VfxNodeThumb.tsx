@@ -3,8 +3,7 @@ import { Box, Sparkles, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { renderTexturePreview } from "@sdk/core/preview.js";
 import { renderSingleFramePreview } from "@sdk/core/pipeline.js";
-import { compileVfxFile } from "@sdk/core/vfx-file.js";
-import { LAYER_NODE_TYPES } from "@sdk/core/categories.js";
+import { compileShape, drawShapeFrame } from "@ui/utils/shape-preview";
 import { resolveNodeAsset, resolveNodeKind } from "@ui/utils/canvas-nodes";
 import type { LayerBounds, VfxFile, VfxNode } from "@ui/types/studio";
 
@@ -40,16 +39,8 @@ function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeT
         ctx.putImageData(new ImageData(rgba, 84, 42), 0, 0);
         return;
       }
-      // Keep this layer and every upstream node so connected palettes, elements and traits show in the preview.
-      const singleLayerFile = {
-        ...thumbFile,
-        graph: {
-          ...thumbFile.graph,
-          nodes: thumbFile.graph.nodes.filter(n => n.id === node.id || !LAYER_NODE_TYPES.has(n.type))
-        }
-      };
-      const compiled = compileVfxFile(singleLayerFile, registry);
-      const peakFrame = node.data?.peakFrame ?? Math.floor((compiled.clip.frameCount || 20) * 0.45);
+      const compiled = compileShape({ node, thumbFile, registry });
+      const peakFrame = node.data?.peakFrame ?? Math.floor(compiled.clip.frameCount * 0.45);
       const { frameCount, fps } = compiled.clip;
       const cache = playing ? new Map() : null;
 
@@ -57,21 +48,7 @@ function PixelThumb({ node, thumbFile, registry, fitContent, playing }: VfxNodeT
       const paint = (index: number): void => {
         const frame = renderSingleFramePreview(compiled, registry, index, cache);
         const bounds = fitContent ? (frame.layerBoundsById as Record<string, LayerBounds>)[node.id] : undefined;
-        const { width, height, front } = frame;
-        const rgba = new Uint8ClampedArray(frame.back);
-        for (let i = 0; i < rgba.length; i += 4) {
-          if (front[i + 3] > 0) {
-            rgba[i] = front[i];
-            rgba[i + 1] = front[i + 1];
-            rgba[i + 2] = front[i + 2];
-            rgba[i + 3] = front[i + 3];
-          }
-        }
-        const w = bounds ? bounds.maxX - bounds.minX + 9 : width;
-        const h = bounds ? bounds.maxY - bounds.minY + 9 : height;
-        if (canvas.width !== w) canvas.width = w;
-        if (canvas.height !== h) canvas.height = h;
-        ctx.putImageData(new ImageData(rgba, width, height), bounds ? 4 - bounds.minX : 0, bounds ? 4 - bounds.minY : 0);
+        drawShapeFrame(ctx, frame, bounds);
       };
 
       if (!playing) return paint(peakFrame);

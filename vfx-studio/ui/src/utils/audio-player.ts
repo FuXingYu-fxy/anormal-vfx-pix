@@ -22,11 +22,17 @@ export function stopStereoBuffer(): void {
   activeSrc = null;
 }
 
-export function playStereoBuffer(L?: Float32Array | null, R?: Float32Array | null, muted = false) {
+/** 节点试听可从指定帧循环，清理时只停止本次启动的音源。 */
+export function playStereoBuffer(
+  L?: Float32Array | null,
+  R?: Float32Array | null,
+  muted = false,
+  loop?: { duration: number; offset: number }
+): (() => void) | undefined {
   if (muted || !L?.length || !R?.length) return;
   try {
     unlockAudioContext();
-    if (!audioCtx || audioCtx.state === "suspended") return;
+    if (!audioCtx) return;
     stopStereoBuffer();
     const ab = audioCtx.createBuffer(2, L.length, SR);
     ab.getChannelData(0).set(L);
@@ -34,8 +40,15 @@ export function playStereoBuffer(L?: Float32Array | null, R?: Float32Array | nul
     const src = audioCtx.createBufferSource();
     src.buffer = ab;
     src.connect(audioCtx.destination);
-    src.start();
+    if (loop) {
+      src.loop = true;
+      src.loopEnd = loop.duration;
+    }
+    src.start(0, loop?.offset ?? 0);
     activeSrc = src;
+    return (): void => {
+      if (activeSrc === src) stopStereoBuffer();
+    };
   } catch {}
 }
 

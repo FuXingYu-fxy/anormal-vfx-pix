@@ -185,3 +185,41 @@ export function underpassWirePath(source, target) {
     labelY: runY
   };
 }
+
+/**
+ * 按拖动起点的选框宽高计算缩放。四角默认把位移投影到对角线，
+ * 只有边中点拉伸过的形态才允许两个方向独立变化。
+ */
+export function resizeShape(start, handle, width, height, dx, dy) {
+  const x = handle.includes("e") ? dx : handle.includes("w") ? -dx : 0;
+  const y = handle.includes("s") ? dy : handle.includes("n") ? -dy : 0;
+  const corner = handle.length === 2;
+  const { scaleX, scaleY, freeResize } = start;
+
+  if (corner && !freeResize) {
+    const delta = (x * width + y * height) / (width * width + height * height);
+    const factor = clamp(1 + delta, 0.15 / Math.min(scaleX, scaleY), 4 / Math.max(scaleX, scaleY));
+    return { scaleX: Number((scaleX * factor).toFixed(3)), scaleY: Number((scaleY * factor).toFixed(3)) };
+  }
+
+  const nextX = x ? Number(clamp(scaleX * (1 + x / width), 0.15, 4).toFixed(3)) : scaleX;
+  const nextY = y ? Number(clamp(scaleY * (1 + y / height), 0.15, 4).toFixed(3)) : scaleY;
+  const stretched = !corner && (nextX !== scaleX || nextY !== scaleY);
+  return { scaleX: nextX, scaleY: nextY, freeResize: nextX !== nextY && (stretched || !!freeResize) };
+}
+
+/** 围绕固定的对边或对角缩放，补偿渲染器绕自身轴心缩放产生的位置偏移。 */
+export function resizePosition(start, scale, anchor) {
+  const angle = start.rotationDeg * Math.PI / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // 在形态的局部坐标中算出固定点的偏移，再转回舞台坐标。
+  const dx = anchor.x - start.pivotX - start.x;
+  const dy = anchor.y - start.pivotY - start.y;
+  const offsetX = (dx * cos + dy * sin) * (1 - scale.scaleX / start.scaleX);
+  const offsetY = (dy * cos - dx * sin) * (1 - scale.scaleY / start.scaleY);
+  return {
+    x: Number((start.x + offsetX * cos - offsetY * sin).toFixed(2)),
+    y: Number((start.y + offsetX * sin + offsetY * cos).toFixed(2))
+  };
+}

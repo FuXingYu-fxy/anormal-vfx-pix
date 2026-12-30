@@ -1,3 +1,5 @@
+import type { LayerTransform } from "@ui/types/studio";
+
 export interface CanvasRect {
   id?: string;
   x: number;
@@ -66,3 +68,22 @@ export function underpassWirePath(
   source: CanvasPoint,
   target: CanvasPoint
 ): { path: string; labelX: number; labelY: number };
+
+/** 选框四角和四边中点。 */
+export type ResizeHandle = "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
+
+/** 手柄缩放使用的起始比例和自由缩放状态。 */
+type ShapeScale = Pick<LayerTransform, "scaleX" | "scaleY" | "freeResize">;
+
+/** 根据指针相对按下位置的位移计算形态缩放。 */
+export function resizeShape(
+  start: ShapeScale,
+  handle: ResizeHandle,
+  width: number,
+  height: number,
+  dx: number,
+  dy: number
+): ShapeScale;
+
+/** 保持缩放锚点在舞台上的位置不变。 */
+export function resizePosition(start: LayerTransform, scale: ShapeScale, anchor: CanvasPoint): CanvasPoint;

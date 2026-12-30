@@ -18,6 +18,8 @@ import {
   fitViewportToRect,
   insetCenter,
   resolveNodeAlignment,
+  resizePosition,
+  resizeShape,
   underpassWirePath,
   unionRects
 } from "../vfx-studio/ui/src/utils/canvas-geometry.js";
@@ -270,4 +272,39 @@ test("a wire to a node on the left detours around both cards instead of crossing
   assert.equal(flipped.labelY, 471 + 54);
   const close = underpassWirePath({ x: 560, y: 300 }, { x: 540, y: 300 });
   assert.ok(close.path.endsWith("L 540 300") && close.labelY > 336);
+});
+
+test("四角沿对角线等比缩放，拖动方向与选框尺寸共同决定倍率", () => {
+  const start = { scaleX: 1, scaleY: 1 };
+  for (const handle of ["nw", "ne", "sw", "se"]) {
+    const dx = handle.includes("e") ? 50 : -50;
+    const dy = handle.includes("s") ? 20 : -20;
+    const scale = resizeShape(start, handle, 100, 40, dx, dy);
+    assert.deepEqual(scale, { scaleX: 1.5, scaleY: 1.5 });
+    assert.deepEqual(resizeShape(start, handle, 200, 80, dx * 2, dy * 2), scale);
+  }
+  const horizontal = resizeShape(start, "se", 100, 40, 20, 0);
+  assert.equal(horizontal.scaleX, horizontal.scaleY);
+});
+
+test("只有边中点实际拉伸后角点才自由缩放，恢复等比后重新锁定", () => {
+  const start = { scaleX: 1, scaleY: 1 };
+  assert.equal(resizeShape(start, "e", 100, 80, 0, 20).freeResize, false);
+  const wide = resizeShape(start, "w", 100, 80, -50, 20);
+  assert.deepEqual(wide, { scaleX: 1.5, scaleY: 1, freeResize: true });
+  const free = resizeShape(wide, "se", 150, 80, 0, 20);
+  assert.deepEqual(free, { scaleX: 1.5, scaleY: 1.25, freeResize: true });
+  const restored = resizeShape(free, "n", 150, 100, 20, -20);
+  assert.deepEqual(restored, { scaleX: 1.5, scaleY: 1.5, freeResize: false });
+  assert.deepEqual(resizeShape({ scaleX: 2, scaleY: 1 }, "se", 100, 80, 50, 40), { scaleX: 3, scaleY: 1.5 });
+});
+
+test("拖动右边时固定左边，缩放到上限后按实际倍率补偿偏移", () => {
+  const start = { x: 8, y: 3, pivotX: 64, pivotY: 64, scaleX: 1, scaleY: 1, rotationDeg: 0 };
+  const anchor = { x: 52, y: 40 };
+  const scale = resizeShape(start, "e", 60, 40, -15, 0);
+  assert.equal(scale.scaleX, 0.75);
+  assert.deepEqual(resizePosition(start, scale, anchor), { x: 3, y: 3 });
+  const max = resizeShape(start, "e", 60, 40, 300, 0);
+  assert.deepEqual(resizePosition(start, max, anchor), { x: 68, y: 3 });
 });

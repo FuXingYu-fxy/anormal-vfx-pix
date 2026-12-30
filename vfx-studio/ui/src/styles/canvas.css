@@ -889,3 +889,40 @@
 .vfx-node-inspector .v2-sec:last-child {
   border-bottom: none;
 }
+
+dialog.vfx-shape-editor {
+  width: min(720px, 94vw, 88vh - 110px);
+  margin: auto;
+  padding: 0;
+  color: var(--text-1);
+  cursor: default;
+}
+
+.vfx-shape-editor::backdrop {
+  background: #0009;
+}
+
+.vfx-shape-editor .v2-stage-box {
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  border-radius: 0;
+}
+
+.vfx-shape-editor .v2-modal-head strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.vfx-shape-editor .v2-modal-head span {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.vfx-shape-editor input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent-lime);
+}

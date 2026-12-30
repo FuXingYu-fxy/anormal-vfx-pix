@@ -41,6 +41,9 @@ const nextUid = (p: string) => `${p}_${Date.now().toString(36)}_${(uidSeq++).toS
 
 export type AppSection = "workbench" | "slashfx" | "gallery" | "settings";
 
+/** 画布左侧的资源面板。 */
+export type ResourcePanel = "files" | "nodes";
+
 export interface StudioSettings {
   theme: "dark" | "light";
   exportDir: string;
@@ -142,7 +145,7 @@ export interface StudioState {
   activeSection: AppSection;
   workspaceMode: WorkspaceMode;
   leftDockOpen: boolean;
-  leftTab: "files" | "nodes";
+  resourcePanel: ResourcePanel;
   stagePreviewOpen: boolean;
   timelineOpen: boolean;
   composerOpen: boolean;
@@ -183,7 +186,7 @@ export interface StudioState {
   updateStudioSettings: (patch: Partial<StudioSettings>) => Promise<void>;
   showToast: (msg: string) => void;
   setWorkspaceMode: (mode: WorkspaceMode) => void;
-  setLeftTab: (tab: "files" | "nodes") => void;
+  openResourcePanel: (panel: ResourcePanel) => void;
   toggleLeftDock: () => void;
   toggleStagePreview: () => void;
   toggleTimeline: () => void;
@@ -422,7 +425,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     activeSection: "workbench",
     workspaceMode: "2d",
     leftDockOpen: true,
-    leftTab: "files",
+    resourcePanel: "files",
     stagePreviewOpen: false,
     timelineOpen: false,
     composerOpen: false,
@@ -497,7 +500,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
     },
 
-    setLeftTab: tab => set({ leftTab: tab }),
+    openResourcePanel: resourcePanel => set({ activeSection: "workbench", resourcePanel, leftDockOpen: true }),
     toggleLeftDock: () => set(s => ({ leftDockOpen: !s.leftDockOpen })),
     toggleStagePreview: () => set(s => ({ stagePreviewOpen: !s.stagePreviewOpen })),
     toggleTimeline: () => set(s => ({ timelineOpen: !s.timelineOpen })),
@@ -909,9 +912,16 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (!found) return;
       const { node } = found;
       const curTf = normalizeTransform(node.data?.transform, node.data);
+      const transform: LayerTransform = { ...curTf, ...partialTf };
+      // 仅记录边点解锁的状态，恢复等比或重置变换时清除。
+      if (transform.scaleX !== transform.scaleY && (partialTf.freeResize ?? node.data.transform?.freeResize)) {
+        transform.freeResize = true;
+      } else {
+        delete transform.freeResize;
+      }
       node.data = {
         ...(node.data || {}),
-        transform: { ...curTf, ...partialTf }
+        transform
       };
       if (node.type === "body") {
         node.data.offsetX = node.data.transform.x;
