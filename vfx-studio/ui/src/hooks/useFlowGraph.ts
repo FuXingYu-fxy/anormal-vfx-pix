@@ -9,7 +9,6 @@ import {
   OUT_HANDLE,
   canOutputWire,
   canReceiveWire,
-  isWirePartner,
   nodeContentSignature
 } from "@ui/utils/canvas-graph.js";
 import { resolveNodeAlignment } from "@ui/utils/canvas-geometry.js";
@@ -129,32 +128,16 @@ function deriveGraph(
   const thumbFile = cache.content.thumbFile as VfxFile;
   const sharedKey = `${cache.content.version}:${cache.registry.version}`;
 
-  const anchorNode = wireAnchor ? allNodes.find(n => n.id === wireAnchor.nodeId) : undefined;
   const visibleById = new Map(visible.map(n => [n.id, n]));
-  // Anchors that already carry a wire are drawn filled, which shows at a glance how a node is hooked up.
-  const fedNodes = new Set<string>();
-  const feedingNodes = new Set<string>();
-  for (const wire of file?.graph.wires || []) {
-    if (!visibleById.has(wire.from) || !visibleById.has(wire.to)) continue;
-    feedingNodes.add(wire.from);
-    fedNodes.add(wire.to);
-  }
 
   const liveNodeIds = new Set<string>();
   const nodes = visible.map((graphNode: VfxNode) => {
     liveNodeIds.add(graphNode.id);
     const isSelected = selected.has(graphNode.id);
     const classes = ["vfx-flow-node"];
-    if (fedNodes.has(graphNode.id)) classes.push("has-input");
-    if (feedingNodes.has(graphNode.id)) classes.push("has-output");
-    if (anchorNode) {
-      if (graphNode.id === anchorNode.id) {
-        classes.push("is-wire-source");
-      } else if (isWirePartner(anchorNode.type, wireAnchor?.reversed ?? false, graphNode.type, workspaceMode)) {
-        classes.push("is-wire-target");
-      } else {
-        classes.push("is-wire-blocked");
-      }
+    if (wireAnchor && graphNode.id !== wireAnchor.nodeId) {
+      const targetClass = wireAnchor.reversed ? "is-wire-output" : "is-wire-input";
+      classes.push(wireAnchor.targetIds.has(graphNode.id) ? targetClass : "is-wire-blocked");
     }
     if (graphNode.id === pulseId) classes.push("is-pulsed");
 

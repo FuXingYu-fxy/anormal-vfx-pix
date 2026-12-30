@@ -31,6 +31,8 @@ export function inferAutoWirePort(fromType: string, toType: string, workspaceMod
 export function canOutputWire(type: string): boolean;
 export function canReceiveWire(type: string): boolean;
 export function isWirePartner(anchorType: string, reversed: boolean, candidateType: string, workspaceMode?: WorkspaceMode): boolean;
+/** 当前拖线方向上可高亮的节点。 */
+export function getWireTargetIds(graph: WireGraph, nodeId: string, reversed: boolean, workspaceMode?: WorkspaceMode): Set<string>;
 export function resolveWireEndpoints(connection: WireConnection): { fromId: string; toId: string } | null;
 export function resolveWire(graph: WireGraph, fromId: string, toId: string, workspaceMode?: WorkspaceMode): ResolvedWire | null;
 export function nodeContentSignature(node: Partial<VfxNode> | null | undefined): string;

@@ -6,7 +6,7 @@ import { LAYER_NODE_TYPES } from "@sdk/core/categories.js";
 import i18n from "@ui/i18n";
 import { useStudioStore } from "@ui/store/studio-store";
 import type { CanvasCreateItem } from "@ui/config/canvas-create-items";
-import { isWirePartner, resolveWire, resolveWireEndpoints } from "@ui/utils/canvas-graph.js";
+import { getWireTargetIds, resolveWire, resolveWireEndpoints } from "@ui/utils/canvas-graph.js";
 import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH } from "@ui/utils/canvas-graph.js";
 import { resolveNodeTitle } from "@ui/utils/canvas-nodes";
 import { useCanvasClipboard } from "@ui/hooks/useCanvasClipboard";
@@ -171,7 +171,15 @@ export function useCanvasEditor(hostRef: RefObject<HTMLDivElement | null>): Canv
   );
 
   const onConnectStart = useCallback((_event: unknown, params: OnConnectStartParams) => {
-    setWireAnchor(params.nodeId && params.handleType ? { nodeId: params.nodeId, reversed: params.handleType === "target" } : null);
+    const graphState = activeGraph();
+    const { nodeId, handleType } = params;
+    if (!graphState || !nodeId || !handleType) return;
+
+    // 拖动开始时按实际连线规则筛选一次，高亮和禁止提示共用结果。
+    const reversed = handleType === "target";
+    const mode = useStudioStore.getState().workspaceMode;
+    const targetIds = getWireTargetIds(graphState, nodeId, reversed, mode);
+    setWireAnchor({ nodeId, reversed, targetIds });
   }, []);
 
   const onConnectEnd = useCallback(
@@ -188,22 +196,12 @@ export function useCanvasEditor(hostRef: RefObject<HTMLDivElement | null>): Canv
     [contextMenu]
   );
 
-  /** Nodes that can be wired to the anchor while a wire is being dragged, or null when no wire is dragged. */
-  const wireTargets = useMemo(() => {
-    if (!wireAnchor) return null;
-    const nodes = activeGraph()?.nodes || [];
-    const anchor = nodes.find((n: any) => n.id === wireAnchor.nodeId);
-    if (!anchor) return null;
-    const mode = useStudioStore.getState().workspaceMode;
-    return new Set(nodes.filter((n: any) => isWirePartner(anchor.type, wireAnchor.reversed, n.type, mode)).map((n: any) => n.id));
-  }, [wireAnchor]);
-
   const onNodeMouseMove = useCallback(
     (event: React.MouseEvent, node: VfxFlowNode) => {
-      if (!wireTargets || wireTargets.has(node.id) || node.id === wireAnchor?.nodeId) return;
+      if (!wireAnchor || wireAnchor.targetIds.has(node.id) || node.id === wireAnchor.nodeId) return;
       setDenyTip({ clientX: event.clientX, clientY: event.clientY });
     },
-    [wireTargets, wireAnchor]
+    [wireAnchor]
   );
   const onNodeMouseLeave = useCallback(() => setDenyTip(null), []);
 

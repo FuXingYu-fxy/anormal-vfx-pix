@@ -100,6 +100,28 @@ export function isWirePartner(anchorType, reversed, candidateType, workspaceMode
 }
 
 /**
+ * 按拖线方向收集可高亮的节点，排除已连接的同一对节点，保留可替换的输入。
+ * @param {import("./canvas-graph").WireGraph} graph 当前画布
+ * @param {string} nodeId 起点节点
+ * @param {boolean} reversed 是否从输入端反向拖动
+ * @param {"2d" | "3d"} workspaceMode 工作区模式
+ * @returns {Set<string>} 可连接的节点 ID
+ */
+export function getWireTargetIds(graph, nodeId, reversed, workspaceMode = "2d") {
+  const anchor = graph.nodes.find(node => node.id === nodeId);
+  const targets = new Set();
+  for (const node of graph.nodes) {
+    if (isWirePartner(anchor.type, reversed, node.type, workspaceMode)) targets.add(node.id);
+  }
+  for (const wire of graph.wires) {
+    if (reversed ? wire.to === nodeId : wire.from === nodeId) {
+      targets.delete(reversed ? wire.from : wire.to);
+    }
+  }
+  return targets;
+}
+
+/**
  * Resolves the data direction of a handle connection regardless of which side the drag started on.
  * @param {{ source: string; sourceHandle?: string | null; target: string; targetHandle?: string | null }} connection
  *   React Flow connection; handle ids are `"out"` for output anchors and `"in"` for input anchors

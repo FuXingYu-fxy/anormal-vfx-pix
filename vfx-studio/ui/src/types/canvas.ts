@@ -30,6 +30,8 @@ export interface WireAnchor {
   nodeId: string;
   /** True when the drag started on an input anchor, so the partner must feed this node. */
   reversed: boolean;
+  /** 当前拖动方向上允许连接的节点。 */
+  targetIds: Set<string>;
 }
 
 export interface ContextMenuItem {

@@ -6,6 +6,7 @@ import {
   NODE_TITLE_HEIGHT,
   canOutputWire,
   canReceiveWire,
+  getWireTargetIds,
   inferAutoWirePort,
   isWirePartner,
   nodeContentSignature,
@@ -62,6 +63,16 @@ test("wire partners are resolved in the direction the wire is dragged", () => {
   // Dragging away from an input anchor looks for nodes that can feed it.
   assert.equal(isWirePartner("ribbon", true, "element"), true);
   assert.equal(isWirePartner("ribbon", true, "body"), false);
+});
+
+test("拖线仅高亮方向匹配的端点，排除重复连线并允许替换输入", () => {
+  const graph = {
+    nodes: [node("a", "palette"), node("b", "palette"), node("fire", "element"), node("rib", "ribbon")],
+    wires: [wire("a", "fire", "palette")]
+  };
+  assert.deepEqual(getWireTargetIds(graph, "a", false), new Set(["rib"]));
+  assert.deepEqual(getWireTargetIds(graph, "fire", true), new Set(["b"]));
+  assert.deepEqual(getWireTargetIds(graph, "fire", false), new Set(["rib"]));
 });
 
 test("wire direction is normalised no matter which anchor the drag started from", () => {
