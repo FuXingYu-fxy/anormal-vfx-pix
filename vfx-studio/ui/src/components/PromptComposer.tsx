@@ -195,7 +195,6 @@ export const PromptComposer: React.FC = () => {
   const { t } = useTranslation();
   const tabs = useStudioStore(s => s.tabs);
   const activePath = useStudioStore(s => s.activePath);
-  const leftDockOpen = useStudioStore(s => s.leftDockOpen);
   const composerOpen = useStudioStore(s => s.composerOpen);
   const setComposerOpen = useStudioStore(s => s.setComposerOpen);
   const cards = useStudioStore(s => s.cards);
@@ -261,7 +260,7 @@ export const PromptComposer: React.FC = () => {
       backdropRef.current.style.height = `${nextH}px`;
       backdropRef.current.scrollTop = ta.scrollTop;
     }
-  }, [prompt]);
+  }, [prompt, composerOpen]);
 
   useEffect(() => {
     if (!running) return;
@@ -271,6 +270,12 @@ export const PromptComposer: React.FC = () => {
       setElapsedSec(Math.max(1, Math.floor((Date.now() - t0) / 1000)));
     }, 1000);
     return () => clearInterval(id);
+  }, [running]);
+
+  // The canvas tool rail keeps showing generation progress even while the composer is closed.
+  useEffect(() => {
+    useStudioStore.getState().setAiBusy(running);
+    return () => useStudioStore.getState().setAiBusy(false);
   }, [running]);
 
   useEffect(() => {
@@ -848,12 +853,6 @@ export const PromptComposer: React.FC = () => {
 
   const selectedContextReport = contextReports.find(report => report._key === selectedContextKey) || contextReports[contextReports.length - 1] || null;
 
-  const dynamicWidth = useMemo(() => {
-    const lineCount = prompt.split("\n").length;
-    const extra = Math.max(0, prompt.length - 30) * 4.5 + (lineCount > 1 ? 130 : 0);
-    return Math.round(Math.min(860, Math.max(600, 600 + extra)));
-  }, [prompt]);
-
   const modeMeta = createModeMeta(t);
   const activeKindMeta = modeMeta.find(m => m.id === createKind) || modeMeta[0];
 
@@ -870,33 +869,11 @@ export const PromptComposer: React.FC = () => {
     return t("composer.statusError");
   };
 
-  if (!composerOpen) {
-    return (
-      <button
-        type="button"
-        className={`v2-composer-pill-closed ${leftDockOpen ? "with-left-dock" : ""}`}
-        onClick={() => setComposerOpen(true)}
-        onPointerDown={e => e.stopPropagation()}
-        title={t("composer.pillClosedTitle")}
-      >
-        {running ? (
-          <Loader2 size={12} color="var(--accent-lime)" className="v2-spin" />
-        ) : (
-          <Sparkles size={12} color="var(--accent-lime)" />
-        )}
-        <span>{running ? (stageText || t("composer.pillRunningFallback")) : t("composer.pillIdle")}</span>
-      </button>
-    );
-  }
+  if (!composerOpen) return null;
 
   return (
     <div
-      className={`v2-composer-float ${leftDockOpen ? "with-left-dock" : ""}`}
-      style={{
-        width: leftDockOpen
-          ? `min(${dynamicWidth}px, calc(100% - 288px))`
-          : `min(${dynamicWidth}px, calc(100% - 28px))`
-      }}
+      className="v2-composer-float"
       onPointerDown={e => e.stopPropagation()}
     >
       {/* @Card Autocomplete Popup */}

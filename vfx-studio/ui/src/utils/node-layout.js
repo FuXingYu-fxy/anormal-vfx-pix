@@ -3,8 +3,9 @@
  * Zero external dependencies; shared between React Studio store and automated tests.
  */
 import { MC_NODE_TYPES } from "../../../sdk/core/categories.js";
+import { NODE_CARD_BODY_HEIGHT, NODE_CARD_WIDTH, NODE_TITLE_HEIGHT } from "./canvas-graph.js";
 
-export const NODE_CARD_WIDTH = 196;
+export { NODE_CARD_WIDTH };
 export const COL_GAP_X = 30;
 export const COL_STRIDE_X = NODE_CARD_WIDTH + COL_GAP_X; // 226px
 export const ROW_GAP_Y = 16;
@@ -24,25 +25,18 @@ export function getNodeCategoryIndex(type) {
   return 3;
 }
 
-export function estimateNodeHeight(node, wires = []) {
-  const baseH = node?.type === "palette" || node?.type === "element" || node?.type === "trait"
-    ? 104
-    : 112;
-  let extra = 0;
-  if (node?.id && Array.isArray(wires) && wires.length) {
-    let incoming = 0;
-    for (let i = 0; i < wires.length; i++) {
-      if (wires[i].to === node.id) incoming++;
-    }
-    if (incoming > 0) {
-      const pillRows = Math.ceil(incoming / 2);
-      extra += 10 + pillRows * 22;
-    }
-  }
-  if (node?.type === "composite" && Array.isArray(node?.data?.children) && node.data.children.length) {
-    extra += 20;
-  }
-  return baseH + extra;
+/**
+ * Vertical space a node occupies on the canvas: the title row floating above the card plus the card body.
+ */
+export const NODE_CARD_HEIGHT = NODE_TITLE_HEIGHT + NODE_CARD_BODY_HEIGHT;
+
+/**
+ * Estimates the vertical space a node occupies.
+ * Every node kind renders the same card size, so the estimate does not depend on content or wires.
+ * @returns {number} Node height in canvas units
+ */
+export function estimateNodeHeight() {
+  return NODE_CARD_HEIGHT;
 }
 
 function filterLayoutNodes(nodes, workspaceMode = "2d") {

@@ -18,6 +18,9 @@ import { PIXEL_NODE_TYPES, MC_NODE_TYPES, LAYER_NODE_TYPES } from "@sdk/core/cat
 import { getHostBridge } from "@ui/bridge/index";
 import i18n from "@ui/i18n";
 import { computeDenseAutoLayout, findSmartNodePosition } from "@ui/utils/node-layout.js";
+import { resolveWire } from "@ui/utils/canvas-graph.js";
+import { captureGraphFragment, collectInheritedWires, instantiateGraphFragment } from "@ui/utils/canvas-clipboard.js";
+import type { GraphFragment } from "@ui/utils/canvas-clipboard.js";
 import { resolveAvailableEffectName } from "@ui/utils/left-dock-interactions.mjs";
 import type {
   ClipRuntime,
@@ -91,24 +94,6 @@ function applyThemeToDom(theme: "dark" | "light") {
   }
 }
 
-export function inferAutoWirePort(fromType: string, toType: string, workspaceMode: WorkspaceMode): string | null {
-  const isRibbonLike = ["ribbon", "curve", "projectile", "beam"].includes(toType);
-  const isBodyLike = ["body", "custom_shape", "emitter", "composite"].includes(toType);
-
-  if (fromType === "palette") {
-    if (isRibbonLike || isBodyLike || toType === "element") return "palette";
-  } else if (fromType === "element") {
-    if (isRibbonLike || isBodyLike || toType === "trait") return "element";
-  } else if (fromType === "trait") {
-    if (isRibbonLike || isBodyLike) return "trait";
-  } else if (fromType === "texture") {
-    if (isRibbonLike || toType === "composite") return "texture";
-  } else if (fromType === "mc_shader" && workspaceMode === "3d") {
-    if (isRibbonLike || isBodyLike) return "shader";
-  }
-  return null;
-}
-
 export function findNodeOrChild(nodes: VfxNode[], id: string): { node: VfxNode; parentComposite: VfxNode | null } | null {
   for (const n of nodes || []) {
     if (n.id === id) return { node: n, parentComposite: null };
@@ -161,6 +146,8 @@ export interface StudioState {
   rightDockOpen: boolean;
   timelineOpen: boolean;
   composerOpen: boolean;
+  /** True while the AI composer is generating, so the canvas can surface progress when the composer is closed. */
+  aiBusy: boolean;
 
   studioSettings: StudioSettings;
   entries: FsEntry[];
@@ -202,6 +189,7 @@ export interface StudioState {
   toggleTimeline: () => void;
   setComposerOpen: (open: boolean) => void;
   toggleComposer: () => void;
+  setAiBusy: (busy: boolean) => void;
   setPaletteModalOpen: (open: boolean) => void;
   setCurveModalNodeId: (id: string | null) => void;
   setSketchModalOpts: (opts: any | null) => void;
@@ -243,10 +231,23 @@ export interface StudioState {
   removeSelectedNodes: () => void;
   toggleBypass: (nodeId: string) => void;
   renameNode: (nodeId: string, newName: string) => void;
-  duplicateNode: (nodeId: string) => void;
+  /** Duplicates a node as a single undo step and returns the copy's id. */
+  duplicateNode: (nodeId: string, opts?: { focus?: boolean }) => string | null;
+  /** Adds a copied group of nodes with its internal wires as a single undo step and returns the new ids. */
+  pasteGraphFragment: (fragment: GraphFragment, opts?: { anchor?: { x: number; y: number } | null }) => string[];
+  /**
+   * Creates a node. When `connect` names a neighbour, the new node is wired to it in the same undo step:
+   * `fromId` makes the new node receive from it, `toId` makes the new node feed it.
+   */
+  spawnNode: (
+    kind: string,
+    assetId: string | null,
+    x?: number,
+    y?: number,
+    connect?: { fromId?: string; toId?: string } | null
+  ) => string | null;
   mergeSelectedIntoComposite: (name?: string) => string | null;
   splitCompositeNode: (compositeId: string) => boolean;
-  spawnNode: (kind: string, assetId: string | null, x?: number, y?: number) => string | null;
   importSlashTrajectoryToWorkbench: (spec: {
     label: string;
     elementId: string;
@@ -424,7 +425,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
     leftTab: "files",
     rightDockOpen: true,
     timelineOpen: false,
-    composerOpen: true,
+    composerOpen: false,
+    aiBusy: false,
 
     studioSettings: { ...DEFAULT_SETTINGS },
     entries: [],
@@ -501,6 +503,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     toggleTimeline: () => set(s => ({ timelineOpen: !s.timelineOpen })),
     setComposerOpen: open => set({ composerOpen: open }),
     toggleComposer: () => set(s => ({ composerOpen: !s.composerOpen })),
+    setAiBusy: busy => set({ aiBusy: busy }),
     setPaletteModalOpen: open => set({ paletteModalOpen: open }),
     setCurveModalNodeId: id => set({ curveModalNodeId: id }),
     setSketchModalOpts: opts => set({ sketchModalOpts: opts }),
@@ -952,7 +955,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       const s = get();
       const tab = s.tabs.find(t => t.path === s.activePath);
       if (!tab || !moves.length) return;
-      if (!commit && undoInFlightSnapshot === null) {
+      // The first move of a gesture snapshots the file so that the commit ends up as a single undo step.
+      if (undoInFlightSnapshot === null) {
         undoInFlightSnapshot = JSON.stringify(tab.file);
       }
       const nextFile: VfxFile = structuredClone(tab.file);
@@ -989,23 +993,16 @@ export const useStudioStore = create<StudioState>((set, get) => {
     },
 
     connectWire(fromId, port, toId) {
-      if (fromId === toId) return false;
       const s = get();
       const tab = s.tabs.find(t => t.path === s.activePath);
       if (!tab) return false;
-      const fromNode = tab.file.graph.nodes.find(n => n.id === fromId);
-      const toNode = tab.file.graph.nodes.find(n => n.id === toId);
-      if (!fromNode || !toNode) return false;
 
-      const resolvedPort = port === "auto" ? inferAutoWirePort(fromNode.type, toNode.type, s.workspaceMode) : port;
-      if (!resolvedPort) return false;
-      if (tab.file.graph.wires.some(w => w.from === fromId && w.to === toId && w.port === resolvedPort)) return false;
+      const wire = resolveWire(tab.file.graph, fromId, toId, s.workspaceMode);
+      if (!wire || (port !== "auto" && port !== wire.port)) return false;
 
       get().mutateActiveFile(f => {
-        if (["texture", "palette", "element", "shader"].includes(resolvedPort)) {
-          f.graph.wires = f.graph.wires.filter(w => !(w.to === toId && w.port === resolvedPort));
-        }
-        f.graph.wires.push({ id: nextUid("w"), from: fromId, to: toId, port: resolvedPort });
+        f.graph.wires = f.graph.wires.filter(w => !wire.replaces.some(r => r.from === w.from && r.to === w.to && r.port === w.port));
+        f.graph.wires.push({ id: nextUid("w"), from: wire.from, to: wire.to, port: wire.port });
       });
       return true;
     },
@@ -1045,31 +1042,44 @@ export const useStudioStore = create<StudioState>((set, get) => {
       );
     },
 
-    duplicateNode(nodeId) {
+    duplicateNode(nodeId, opts) {
       const s = get();
       const tab = s.tabs.find(t => t.path === s.activePath);
       const orig = tab?.file.graph.nodes.find(n => n.id === nodeId);
-      if (!orig || !tab) return;
-      const copy: VfxNode = structuredClone(orig);
-      copy.id = nextUid(orig.type.slice(0, 4));
+      if (!orig || !tab) return null;
+
+      const copy = instantiateGraphFragment(captureGraphFragment(tab.file.graph.nodes, tab.file.graph.wires, [orig.id]), {
+        makeId: nextUid
+      });
+      const clone = copy.nodes[0];
       const pos = findSmartNodePosition(tab.file.graph.nodes, tab.file.graph.wires, orig.type, {
         workspaceMode: s.workspaceMode,
         preferredX: orig.x,
         preferredY: orig.y + 128
       });
-      copy.x = pos.x;
-      copy.y = pos.y;
-      if (copy.data?.name) copy.data.name = `${copy.data.name}${i18n.t("store.copySuffix")}`;
-      if (copy.type === "composite" && Array.isArray(copy.data?.children)) {
-        copy.data.children = copy.data.children.map((ch: VfxNode) => ({ ...ch, id: nextUid(ch.type.slice(0, 4)) }));
+      clone.x = pos.x;
+      clone.y = pos.y;
+      if (clone.data?.name) clone.data.name = `${clone.data.name}${i18n.t("store.copySuffix")}`;
+      s.pasteGraphFragment(copy);
+      if (opts?.focus !== false && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("vfx-focus-node", { detail: { id: clone.id, x: clone.x, y: clone.y, center: true } }));
       }
+      return clone.id;
+    },
+
+    pasteGraphFragment(fragment, opts) {
+      const tab = get().tabs.find(t => t.path === get().activePath);
+      if (!tab || !fragment.nodes.length) return [];
+      let createdIds: string[] = [];
       get().mutateActiveFile(f => {
-        f.graph.nodes.push(copy);
+        const pasted = instantiateGraphFragment(fragment, { makeId: nextUid, anchor: opts?.anchor ?? null });
+        const inherited = collectInheritedWires(f.graph.wires, pasted.idMap);
+        f.graph.nodes.push(...pasted.nodes);
+        f.graph.wires.push(...[...pasted.wires, ...inherited].map(w => ({ id: nextUid("w"), ...w })));
+        createdIds = pasted.nodes.map(n => n.id);
       });
-      set({ selectedNodeIds: [copy.id], activeCompositeChildId: null });
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("vfx-focus-node", { detail: { id: copy.id, x: copy.x, y: copy.y, center: true } }));
-      }
+      set({ selectedNodeIds: createdIds, activeCompositeChildId: null });
+      return createdIds;
     },
 
     mergeSelectedIntoComposite(name) {
@@ -1193,7 +1203,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       return true;
     },
 
-    spawnNode(kind, assetId, x, y) {
+    spawnNode(kind, assetId, x, y, connect = null) {
       const s = get();
       if (!PIXEL_NODE_TYPES.has(kind)) return null;
       if (s.workspaceMode === "2d" && MC_NODE_TYPES.has(kind)) {
@@ -1263,6 +1273,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       get().mutateActiveFile(f => {
         f.graph.nodes.push(node);
+        const wire = connect?.fromId
+          ? resolveWire(f.graph, connect.fromId, id, s.workspaceMode)
+          : connect?.toId
+            ? resolveWire(f.graph, id, connect.toId, s.workspaceMode)
+            : null;
+        if (wire) {
+          f.graph.wires = f.graph.wires.filter(w => !wire.replaces.some(r => r.from === w.from && r.to === w.to && r.port === w.port));
+          f.graph.wires.push({ id: nextUid("w"), from: wire.from, to: wire.to, port: wire.port });
+        }
       });
       set({ selectedNodeIds: [id], activeCompositeChildId: null });
       if (useAutoPos && typeof window !== "undefined") {

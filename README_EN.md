@@ -11,7 +11,7 @@ Built on the orthogonal four-layer whitebox architecture **「Palette → Elemen
 
 ### Matte Frosted-Glass Node Workbench (2D Pixel Mode · `@Reference Cards` & 4-Axis Relevance Sliders)
 
-A 48px navigation rail on the left leads directly to Workbench / Reference Card Gallery / Settings. The canvas supports left-drag marquee selection, hover `+` frictionless wiring, composite node merge/split and `F` auto-focus shortcut. The pure-transparent 2D stage on the right offers free `32..512` `W×H` canvas sizing with a `#9EFF00` real-time affine transform gizmo. The frosted-glass capsule at the bottom integrates a 3-mode prompt box, `@reference card` live highlighting and the **「Creativity ↔ Relevance」** 4-axis linked slider:
+A 48px navigation rail on the left leads directly to Workbench / Reference Card Gallery / Settings. The canvas is built on React Flow: drag empty space to pan, `Shift`-drag to box-select, drag between the edges of two nodes to wire them (release a wire on empty space to create and connect a downstream node), right-click / double-click / `Tab` to add nodes, alignment snapping with guides, a mini map, composite node merge/split and the `F` fit-to-view shortcut. The pure-transparent 2D stage on the right offers free `32..512` `W×H` canvas sizing with a `#9EFF00` real-time affine transform gizmo. The frosted-glass AI panel at the top-left of the canvas integrates a 3-mode prompt box, `@reference card` live highlighting and the **「Creativity ↔ Relevance」** 4-axis linked slider:
 
 ![VFX Studio V2.9 Workbench](docs/assets/studio_canvas.png)
 
@@ -156,9 +156,9 @@ npm run setup
 
 ### 3. Quick Onboarding Flow
 
-1. **Try the built-in templates**: expand the floating drawer in the top-left and open any built-in `.vfx.json` template; the stage on the right immediately plays the pixel animation with synchronized audio.
-2. **Frictionless four-layer wiring**: hover over any palette / element / brush / trait node and drag out the `+` handle on its right into a target body node. Press `F` to auto-focus; marquee-select multiple bodies with the left mouse button and right-click to merge them into a composite node.
-3. **Reference cards + AI forging**: browse the 60 animated cards in the "Gallery" on the left and one-click `@ reference into the workbench`, or simply type trigger words like `@crescent` / `@sword` / `@thunderfall` in the frosted-glass input box at the bottom and adjust the **「Creativity ↔ Relevance」** slider to generate composite pixel VFX with a spatiotemporal contract and synchronized audio.
+1. **Try the built-in templates**: open any built-in `.vfx.json` template from the resource dock on the left; the stage on the right immediately plays the pixel animation with synchronized audio.
+2. **Wire the four input layers**: drag from the anchor on the right of any palette / element / brush / trait node onto a target body node (dragging the other way works too); release a wire on empty canvas to create and connect a downstream node. Press `F` to fit the view; `Shift`-drag to box-select several bodies, then right-click to merge them into a composite node.
+3. **Reference cards + AI forging**: browse the 60 animated cards in the "Gallery" on the left and one-click `@ reference into the workbench`, or simply type trigger words like `@crescent` / `@sword` / `@thunderfall` in the AI panel on the left of the canvas and adjust the **「Creativity ↔ Relevance」** slider to generate composite pixel VFX with a spatiotemporal contract and synchronized audio.
 4. **Custom canvas range & multi-curve storyboarding**: click `128×128 ▾` in the top-right of the 2D stage to freely switch to non-square sizes like `128×384` (AI generation adapts accordingly); or open the "Multi-Curve Shape Sketchpad" from the node library to draw trajectories and rotated ellipses that drive generation.
 5. **Export deliverables**: click the green **「Export」** button in the top bar to open the **PNG sprite sheet export studio** with custom cropping, per-frame/per-sheet resolution, grid layout, POT alignment and resampling algorithms; or one-click export **WAV audio**, **transparent HD MP4** and **MC 3D (RP+BP)**.
 

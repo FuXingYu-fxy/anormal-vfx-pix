@@ -1,0 +1,863 @@
+@import "@xyflow/react/dist/style.css";
+
+/* ==================== Canvas Host ==================== */
+.vfx-canvas {
+  --xy-connectionline-stroke: var(--accent-lime);
+  --xy-connectionline-stroke-width: 2;
+  --xy-selection-background-color: var(--accent-lime-soft);
+  --xy-selection-border: 1px dashed var(--accent-lime-border);
+  --xy-minimap-background-color: var(--bg-surface-1);
+  --xy-minimap-mask-background-color: rgba(20, 20, 22, 0.56);
+  --xy-minimap-node-stroke-color: transparent;
+  --xy-minimap-node-selected-color: var(--accent-lime);
+  --xy-attribution-background-color: transparent;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  background: var(--bg-canvas);
+  color: var(--text-1);
+}
+
+.vfx-canvas .react-flow {
+  background: transparent;
+}
+
+:root[data-theme="light"] .vfx-canvas {
+  --xy-minimap-mask-background-color: rgba(238, 240, 244, 0.6);
+}
+
+.vfx-canvas .react-flow__connection-path {
+  stroke: var(--accent-lime);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.vfx-canvas .react-flow__attribution {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 9px;
+  opacity: 0.55;
+}
+
+/* ==================== Node Card ==================== */
+.vfx-canvas .react-flow__node.vfx-flow-node {
+  cursor: grab;
+}
+
+.vfx-canvas .react-flow__node.vfx-flow-node.dragging {
+  cursor: grabbing;
+}
+
+.vfx-node {
+  position: relative;
+  width: 196px;
+  height: 72px;
+}
+
+.vfx-node-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--glass-bg-card);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 6px 18px rgba(0, 0, 0, 0.26);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.vfx-node.is-bypassed .vfx-node-card {
+  opacity: 0.45;
+}
+
+.react-flow__node.dragging .vfx-node-card {
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 34px rgba(0, 0, 0, 0.44);
+}
+
+.react-flow__node.selected .vfx-node-card {
+  border-color: var(--accent-lime);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 1px var(--accent-lime-border), 0 10px 26px rgba(0, 0, 0, 0.36);
+}
+
+.react-flow__node.is-pulsed .vfx-node-card {
+  animation: vfxNodePulse 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes vfxNodePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(158, 255, 0, 0.72), 0 0 28px rgba(158, 255, 0, 0.38);
+  }
+  55% {
+    box-shadow: 0 0 0 9px rgba(158, 255, 0, 0), 0 0 20px rgba(158, 255, 0, 0.16);
+  }
+  100% {
+    box-shadow: inset 0 1px 0 var(--glass-highlight), 0 6px 18px rgba(0, 0, 0, 0.26);
+  }
+}
+
+/* Title row floats above the card so the card stays a pure preview */
+.vfx-node-title {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 100%;
+  height: 22px;
+  padding: 0 2px 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.vfx-node-title-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.vfx-node-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.react-flow__node.selected .vfx-node-title {
+  color: var(--text-1);
+}
+
+.vfx-node-title-kind {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.vfx-node-title-hidden {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.vfx-node-rename {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--accent-lime-border);
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+}
+
+.vfx-node-badge {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  z-index: 2;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent-lime);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ==================== Node Thumbnails ==================== */
+.vfx-node-card > .vfx-thumb-pixel,
+.vfx-node-card > .vfx-thumb-palette,
+.vfx-node-card > .vfx-thumb-info {
+  position: absolute;
+  inset: 7px 8px;
+}
+
+.vfx-thumb-pixel {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+}
+
+.vfx-thumb-palette {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vfx-thumb-swatches {
+  display: flex;
+  height: 16px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+}
+
+.vfx-thumb-swatches span {
+  flex: 1;
+}
+
+.vfx-thumb-caption {
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.vfx-thumb-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+}
+
+.vfx-thumb-info-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--badge-glow);
+}
+
+.vfx-thumb-info-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.vfx-thumb-info-text b,
+.vfx-thumb-info-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vfx-thumb-info-text b {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.vfx-thumb-info-text small {
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+/* ==================== Connection Anchors ==================== */
+.vfx-canvas .react-flow__handle.vfx-handle {
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  min-height: 10px;
+  background: var(--bg-surface-1);
+  border: 1.5px solid var(--text-dim);
+  cursor: crosshair;
+  z-index: 4;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.vfx-canvas .react-flow__handle-left.vfx-handle {
+  left: -5px;
+}
+
+.vfx-canvas .react-flow__handle-right.vfx-handle {
+  right: -5px;
+}
+
+.react-flow__node:hover .vfx-handle,
+.react-flow__node.selected .vfx-handle {
+  border-color: var(--accent-lime);
+}
+
+.react-flow__node.has-input .react-flow__handle-left.vfx-handle,
+.react-flow__node.has-output .react-flow__handle-right.vfx-handle {
+  background: var(--accent-lime);
+  border-color: var(--bg-surface-1);
+  box-shadow: 0 0 0 1px var(--accent-lime);
+}
+
+/* Invisible hit zone around the anchor, with a plus-shaped ring that follows the pointer */
+.vfx-handle-zone {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+}
+
+.vfx-handle-magnet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 1.5px solid var(--accent-lime);
+  border-radius: 50%;
+  color: var(--accent-lime);
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.vfx-handle-magnet::before,
+.vfx-handle-magnet::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -4px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.vfx-handle-magnet::after {
+  transform: rotate(90deg);
+}
+
+.react-flow__node:not(.dragging):hover .vfx-handle-magnet {
+  opacity: 1;
+}
+
+/* While a wire is dragged, nodes that can take it light up and the others fade */
+.react-flow__node.is-wire-blocked {
+  opacity: 0.42;
+}
+
+.react-flow__node.is-wire-blocked .vfx-handle-magnet {
+  opacity: 0;
+}
+
+.react-flow__node.is-wire-target .vfx-handle {
+  border-color: var(--accent-lime);
+  box-shadow: 0 0 0 5px var(--accent-lime-soft);
+  animation: vfxHandlePulse 1.1s ease-in-out infinite;
+}
+
+@keyframes vfxHandlePulse {
+  50% {
+    box-shadow: 0 0 0 8px rgba(158, 255, 0, 0.06);
+  }
+}
+
+.vfx-canvas .react-flow__handle-left.vfx-handle.valid,
+.vfx-canvas .react-flow__handle-right.vfx-handle.valid {
+  background: var(--accent-lime);
+  border-color: var(--accent-lime);
+  box-shadow: 0 0 0 5px var(--accent-lime-soft);
+  transform: translate(0, -50%) scale(1.25);
+}
+
+.vfx-canvas .react-flow__handle.connectingfrom {
+  border-color: var(--accent-lime);
+}
+
+/* ==================== Wires ==================== */
+.vfx-canvas .react-flow__edge {
+  cursor: pointer;
+}
+
+.vfx-wire {
+  stroke-width: 2;
+  transition: stroke-width 0.12s ease;
+}
+
+.vfx-wire.is-dimmed {
+  opacity: 0.28;
+}
+
+.react-flow__edge:hover .vfx-wire {
+  stroke-width: 3;
+}
+
+.vfx-wire-remove {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.react-flow__edge:hover .vfx-wire-remove {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.vfx-wire-remove-bg {
+  fill: var(--bg-surface-1);
+  stroke: var(--danger);
+  stroke-width: 1;
+  pointer-events: all;
+}
+
+.vfx-wire-remove-x {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* ==================== Alignment Guides ==================== */
+.vfx-alignment-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vfx-alignment-guide {
+  stroke: var(--accent-lime);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* ==================== Floating Tools ==================== */
+.vfx-side-tools {
+  position: absolute;
+  left: 12px;
+  /* Centered on tall canvases; pinned near the top once centering would push it into the mini map. */
+  top: max(12px, calc(50% - 84px));
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: 26px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.vfx-side-tools-sep {
+  width: 22px;
+  height: 1px;
+  margin: 3px 0;
+  background: var(--border-strong);
+}
+
+.vfx-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+.vfx-tool-btn:hover {
+  background: var(--bg-surface-2b);
+  color: var(--text-1);
+}
+
+.vfx-tool-btn:active {
+  transform: scale(0.94);
+}
+
+.vfx-tool-btn:focus-visible {
+  outline: 2px solid var(--accent-lime-border);
+  outline-offset: 2px;
+}
+
+.vfx-tool-btn.is-active {
+  background: var(--accent-lime-soft);
+  color: var(--accent-lime);
+}
+
+.vfx-tool-btn.is-accent {
+  background: var(--accent-lime);
+  color: var(--accent-ink);
+}
+
+.vfx-tool-btn.is-accent:hover {
+  background: var(--accent-lime-hover);
+  color: var(--accent-ink);
+}
+
+.vfx-canvas-controls-wrap {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 16;
+}
+
+.vfx-canvas-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 46px;
+  padding: 0 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 23px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.vfx-canvas-controls-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--border-strong);
+}
+
+.vfx-zoom-slider {
+  width: 92px;
+  height: 18px;
+  margin: 0 8px;
+  accent-color: var(--accent-lime);
+  cursor: pointer;
+}
+
+.vfx-zoom-value {
+  min-width: 42px;
+  font-size: 11px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.vfx-canvas-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--text-1);
+  color: var(--bg-surface-1);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.vfx-canvas .react-flow__panel.vfx-minimap {
+  left: 12px;
+  bottom: 68px;
+  width: 168px;
+  height: 104px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.vfx-selection-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--accent-lime-border);
+  border-radius: 999px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+/* The composer panel occupies the top-left, so the selection actions move below it while it is open. */
+.vfx-canvas.is-composer-open .vfx-selection-bar {
+  top: 208px;
+}
+
+.vfx-selection-count {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.vfx-empty-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--glass-bg-card);
+  color: var(--text-3);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.vfx-empty-hint b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.vfx-empty-hint span {
+  font-size: 11.5px;
+}
+
+/* ==================== Drop Preview & Connection Hint ==================== */
+.vfx-drop-preview {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  place-items: end center;
+  width: 196px;
+  height: 72px;
+  margin: -36px 0 0 -98px;
+  padding-bottom: 4px;
+  border: 1.5px dashed var(--accent-lime);
+  border-radius: 10px;
+  background: var(--accent-lime-soft);
+  pointer-events: none;
+}
+
+.vfx-drop-preview span {
+  font-size: 10.5px;
+  color: var(--accent-lime);
+  white-space: nowrap;
+}
+
+.vfx-deny-tip {
+  position: fixed;
+  z-index: 60;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface-1);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  color: var(--danger);
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(14px, 16px);
+}
+
+/* ==================== Context Menu ==================== */
+.vfx-canvas-menu {
+  position: fixed;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 190px;
+  max-width: 290px;
+  padding: 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+.vfx-canvas-menu.is-submenu {
+  position: absolute;
+  left: 100%;
+  top: 0;
+}
+
+.vfx-canvas-menu-title {
+  padding: 5px 10px 6px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.vfx-canvas-menu-row {
+  position: relative;
+}
+
+.vfx-canvas-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.vfx-canvas-menu-item:hover:not(:disabled),
+.vfx-canvas-menu-item:focus-visible {
+  background: var(--bg-surface-2b);
+  outline: none;
+}
+
+.vfx-canvas-menu-item:disabled {
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+
+.vfx-canvas-menu-item.is-danger {
+  color: var(--danger);
+}
+
+.vfx-canvas-menu-item.is-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.vfx-canvas-menu-icon {
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.vfx-canvas-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vfx-canvas-menu-hint {
+  max-width: 96px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.vfx-canvas-menu-key {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-surface-2);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.vfx-canvas-menu-arrow {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.vfx-canvas-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border-subtle);
+}
+
+/* ==================== Shortcut Help ==================== */
+.vfx-modal-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vfx-shortcuts-modal {
+  width: min(760px, 92vw);
+}
+
+.vfx-shortcuts-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px 26px;
+}
+
+.vfx-shortcut-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.vfx-shortcut-title {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+
+.vfx-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.vfx-shortcut-label {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-1);
+}
+
+.vfx-shortcut-label small {
+  margin-top: 1px;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+
+.vfx-shortcut-keys {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.vfx-shortcut-keys kbd {
+  min-width: 20px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--bg-surface-2);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 14px;
+  text-align: center;
+}
